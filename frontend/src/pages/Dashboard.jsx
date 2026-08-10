@@ -88,24 +88,24 @@ export default function Dashboard() {
     <div className="space-y-10">
       {/* Header */}
       <div>
-        <span className="px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold uppercase tracking-widest">
+        <span className="px-3.5 sm:px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest">
           Risk Intelligence Overview
         </span>
-        <h1 className="text-3xl md:text-5xl font-extrabold text-stone-900 tracking-tight mt-3">
+        <h1 className="text-2xl sm:text-3xl md:text-5xl font-extrabold text-stone-900 tracking-tight mt-3">
           Student Support & Risk Dashboard
         </h1>
       </div>
 
       {/* Hero Stat Box with Rolling Odometer */}
       <motion.div
-        className="bg-white rounded-[32px] p-8 md:p-12 border border-stone-200 shadow-sm text-center relative overflow-hidden"
+        className="bg-white rounded-[28px] sm:rounded-[32px] p-6 sm:p-8 md:p-12 border border-stone-200 shadow-sm text-center relative overflow-hidden"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <span className="px-4 py-1 rounded-full bg-stone-100 text-stone-600 text-[10px] font-bold uppercase tracking-widest">
+        <span className="px-3.5 sm:px-4 py-1 rounded-full bg-stone-100 text-stone-600 text-[10px] font-bold uppercase tracking-widest">
           Total Monitored Cohort
         </span>
-        <h2 className="text-3xl font-extrabold text-stone-900 mt-4 tracking-tight">
+        <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-stone-900 mt-4 tracking-tight">
           Together, We're Preserving Futures
         </h2>
 
@@ -113,11 +113,11 @@ export default function Dashboard() {
         <div className="my-4 flex items-center justify-center">
           <RollingNumber
             value={totalCount}
-            className="font-extrabold text-6xl md:text-8xl text-emerald-500 tracking-tighter"
+            className="font-extrabold text-5xl sm:text-7xl md:text-8xl text-emerald-500 tracking-tighter"
           />
         </div>
 
-        <p className="text-stone-500 font-semibold text-xs uppercase tracking-widest">
+        <p className="text-stone-500 font-semibold text-[10px] sm:text-xs uppercase tracking-widest">
           Students Actively Monitored For Early Warning Signals
         </p>
       </motion.div>
@@ -132,9 +132,9 @@ export default function Dashboard() {
               ? "bg-rose-100 border-rose-400 ring-2 ring-rose-400"
               : "bg-rose-50/70 border-rose-200"
           }`}
-          fabColor="bg-rose-600 text-white"
+          fabColor="bg-stone-900 text-white"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-start justify-between pr-2">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-rose-700">
                 High Risk Alert
@@ -144,7 +144,7 @@ export default function Dashboard() {
               </p>
               <p className="text-xs text-rose-600 mt-1 font-medium">Requires immediate action</p>
             </div>
-            <div className="w-12 h-12 rounded-full bg-rose-500 text-white flex items-center justify-center font-bold text-lg shadow-md">
+            <div className="w-9 h-9 rounded-full bg-rose-500 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
               !
             </div>
           </div>
@@ -158,9 +158,9 @@ export default function Dashboard() {
               ? "bg-amber-100 border-amber-400 ring-2 ring-amber-400"
               : "bg-amber-50/70 border-amber-200"
           }`}
-          fabColor="bg-amber-600 text-white"
+          fabColor="bg-stone-900 text-white"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-start justify-between pr-2">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
                 Medium Risk Watch
@@ -170,7 +170,7 @@ export default function Dashboard() {
               </p>
               <p className="text-xs text-amber-600 mt-1 font-medium">Attendance/grades slipping</p>
             </div>
-            <div className="w-12 h-12 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold text-lg shadow-md">
+            <div className="w-9 h-9 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
               ⚡
             </div>
           </div>
@@ -184,9 +184,9 @@ export default function Dashboard() {
               ? "bg-emerald-100 border-emerald-400 ring-2 ring-emerald-400"
               : "bg-emerald-50/70 border-emerald-200"
           }`}
-          fabColor="bg-emerald-600 text-white"
+          fabColor="bg-stone-900 text-white"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-start justify-between pr-2">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                 Low Risk On-Track
@@ -196,7 +196,7 @@ export default function Dashboard() {
               </p>
               <p className="text-xs text-emerald-600 mt-1 font-medium">Stable academic standing</p>
             </div>
-            <div className="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-lg shadow-md">
+            <div className="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
               ✓
             </div>
           </div>
@@ -205,7 +205,7 @@ export default function Dashboard() {
 
       {/* Main Student Directory Table Card */}
       <motion.div
-        className="bg-white rounded-[32px] border border-stone-200 p-8 shadow-sm space-y-6"
+        className="bg-white rounded-[28px] sm:rounded-[32px] border border-stone-200 p-5 sm:p-8 shadow-sm space-y-6"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}

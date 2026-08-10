@@ -1,30 +1,41 @@
 /**
- * Navbar.jsx — Hope Rise Warm Editorial Navbar
+ * Navbar.jsx — Hope Rise Warm Editorial Responsive Navbar
  */
 import { useAuth } from "../context/AuthContext";
 import { Link } from "react-router-dom";
 
-export default function Navbar() {
+export default function Navbar({ onOpenMobileMenu }) {
   const { user, role, signOut } = useAuth();
 
   return (
-    <header className="h-16 bg-[#FAF6F0]/90 backdrop-blur-md border-b border-stone-200/80 px-8 flex items-center justify-between sticky top-0 z-20">
-      <div className="flex items-center gap-3">
-        <span className="text-xs font-bold uppercase tracking-widest text-stone-500">
+    <header className="h-16 bg-[#FAF6F0]/90 backdrop-blur-md border-b border-stone-200/80 px-3 sm:px-8 flex items-center justify-between sticky top-0 z-20">
+      <div className="flex items-center gap-2.5 sm:gap-3">
+        {/* Mobile Sidebar Hamburger Toggle */}
+        <button
+          onClick={onOpenMobileMenu}
+          className="md:hidden p-2 rounded-full border border-stone-300 text-stone-700 hover:bg-stone-200/60 transition-colors"
+          title="Open Menu"
+        >
+          <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <span className="hidden md:inline text-xs font-bold uppercase tracking-widest text-stone-500">
           Decision Support System
         </span>
-        <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">
+        <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">
           Scaffold Mode
         </span>
       </div>
 
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-2.5 sm:gap-6">
         {/* User Pill */}
-        <div className="flex items-center gap-3 bg-white px-3.5 py-1.5 rounded-full border border-stone-200 shadow-xs">
-          <div className="w-6 h-6 bg-stone-900 text-white rounded-full flex items-center justify-center text-[10px] font-bold">
+        <div className="flex items-center gap-2 sm:gap-3 bg-white px-2.5 sm:px-3.5 py-1.5 rounded-full border border-stone-200 shadow-xs">
+          <div className="w-6 h-6 bg-stone-900 text-white rounded-full flex items-center justify-center text-[10px] font-bold shrink-0">
             {user?.email?.[0]?.toUpperCase() || "A"}
           </div>
-          <div>
+          <div className="hidden sm:block">
             <p className="text-xs font-bold text-stone-900 leading-none">{user?.email}</p>
             <p className="text-[10px] text-stone-400 font-semibold uppercase tracking-wider mt-0.5">{role}</p>
           </div>
@@ -32,14 +43,15 @@ export default function Navbar() {
 
         <Link
           to="/"
-          className="text-xs font-bold uppercase tracking-wider text-stone-600 hover:text-stone-900 transition-colors"
+          className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-stone-600 hover:text-stone-900 transition-colors whitespace-nowrap"
         >
-          Landing Page ↗
+          <span className="hidden sm:inline">Landing Page ↗</span>
+          <span className="sm:hidden">Landing ↗</span>
         </Link>
 
         <button
           onClick={signOut}
-          className="w-8 h-8 rounded-full border border-stone-300 flex items-center justify-center text-stone-500 hover:bg-stone-200/50 hover:text-stone-900 transition-colors"
+          className="w-8 h-8 rounded-full border border-stone-300 flex items-center justify-center text-stone-500 hover:bg-stone-200/50 hover:text-stone-900 transition-colors shrink-0"
           title="Sign out"
         >
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

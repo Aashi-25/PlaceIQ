@@ -97,6 +97,8 @@ export default function Home() {
     return () => clearInterval(timer);
   }, []);
 
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
   const calcRisk = () => {
     let score = (100 - attendance) * 0.45 + (100 - marks) * 0.45 + (feeOverdue ? 15 : 0);
     score = Math.min(99, Math.max(5, Math.round(score)));
@@ -110,10 +112,10 @@ export default function Home() {
   return (
     <div className="bg-[#FAF6F0] text-stone-900 font-sans selection:bg-emerald-500/20 selection:text-emerald-900 min-h-screen overflow-x-hidden">
       {/* ═══════════════════════════════════════════════════
-          NAVBAR
+          NAVBAR (RESPONSIVE WITH MOBILE HAMBURGER DRAWER)
           ═══════════════════════════════════════════════════ */}
       <motion.nav
-        className="max-w-7xl mx-auto px-6 py-6 flex items-center justify-between"
+        className="max-w-7xl mx-auto px-6 py-6 flex items-center justify-between relative z-30"
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.5 }}
@@ -138,11 +140,45 @@ export default function Home() {
         <div className="flex items-center gap-3">
           <Link
             to="/dashboard"
-            className="px-6 py-2.5 rounded-full border border-stone-300 text-stone-900 text-[11px] font-bold tracking-widest uppercase hover:bg-stone-900 hover:text-white transition-all shadow-sm"
+            className="hidden sm:inline-flex px-6 py-2.5 rounded-full border border-stone-300 text-stone-900 text-[11px] font-bold tracking-widest uppercase hover:bg-stone-900 hover:text-white transition-all shadow-sm"
           >
             Dashboard Roster ↗
           </Link>
+
+          {/* Mobile Hamburger Button */}
+          <button
+            onClick={() => setMobileNavOpen(!mobileNavOpen)}
+            className="md:hidden w-10 h-10 rounded-full border border-stone-300 flex items-center justify-center text-stone-800 hover:bg-stone-200"
+            title="Toggle Menu"
+          >
+            {mobileNavOpen ? "✕" : "☰"}
+          </button>
         </div>
+
+        {/* Mobile Navigation Drawer */}
+        <AnimatePresence>
+          {mobileNavOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="absolute top-20 left-6 right-6 bg-white border border-stone-300 rounded-3xl p-6 shadow-2xl md:hidden z-50 flex flex-col gap-4 text-xs font-bold uppercase tracking-wider text-stone-800"
+            >
+              <a href="#vision" onClick={() => setMobileNavOpen(false)} className="py-2 border-b border-stone-100">Who We Are</a>
+              <a href="#simulator" onClick={() => setMobileNavOpen(false)} className="py-2 border-b border-stone-100">AI Simulator</a>
+              <a href="#what-we-do" onClick={() => setMobileNavOpen(false)} className="py-2 border-b border-stone-100">What We Do</a>
+              <a href="#features" onClick={() => setMobileNavOpen(false)} className="py-2 border-b border-stone-100">Capabilities</a>
+              <a href="#quotes-marquee" onClick={() => setMobileNavOpen(false)} className="py-2 border-b border-stone-100">Vision</a>
+              <Link
+                to="/dashboard"
+                onClick={() => setMobileNavOpen(false)}
+                className="mt-2 py-3 rounded-full bg-stone-900 hover:bg-stone-800 text-white text-center font-bold"
+              >
+                Enter Dashboard Roster ↗
+              </Link>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.nav>
 
       {/* ═══════════════════════════════════════════════════
@@ -189,13 +225,13 @@ export default function Home() {
         >
           <Link
             to="/dashboard"
-            className="px-8 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-full text-xs font-bold tracking-widest uppercase transition-all shadow-lg shadow-emerald-500/20 hover:scale-105 active:scale-95"
+            className="w-full sm:w-auto text-center px-8 py-3.5 bg-stone-900 hover:bg-stone-800 text-white rounded-full text-xs font-bold tracking-widest uppercase transition-all shadow-lg shadow-stone-900/20 hover:scale-105 active:scale-95"
           >
             Enter Dashboard →
           </Link>
           <a
             href="#simulator"
-            className="group px-6 py-3.5 rounded-full border border-stone-300 hover:border-stone-400 text-stone-800 text-xs font-bold tracking-widest uppercase flex items-center gap-2 transition-all hover:bg-stone-200/50"
+            className="w-full sm:w-auto justify-center group px-6 py-3.5 rounded-full border border-stone-300 hover:border-stone-400 text-stone-800 text-xs font-bold tracking-widest uppercase flex items-center gap-2 transition-all hover:bg-stone-200/50"
           >
             <span>Try AI Risk Simulator</span>
             <div className="w-6 h-6 rounded-full border border-stone-400 flex items-center justify-center group-hover:translate-x-0.5 transition-transform">
@@ -253,16 +289,16 @@ export default function Home() {
       {/* ═══════════════════════════════════════════════════
           INTERACTIVE AI RISK SIMULATOR (WITH ODOMETER ROLLING NUMBERS & TAB SELECTOR)
           ═══════════════════════════════════════════════════ */}
-      <section id="simulator" className="py-16 px-6 max-w-5xl mx-auto">
+      <section id="simulator" className="py-12 sm:py-16 px-4 sm:px-6 max-w-5xl mx-auto">
         <motion.div
-          className="bg-white rounded-[36px] p-8 md:p-12 border border-stone-200 shadow-xl relative overflow-hidden"
+          className="bg-white rounded-[28px] sm:rounded-[36px] p-5 sm:p-8 md:p-12 border border-stone-200 shadow-xl relative overflow-hidden"
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
         >
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 mb-8">
             <div>
-              <span className="px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-widest">
+              <span className="px-3.5 py-1 rounded-full bg-stone-100 text-stone-800 text-[10px] font-bold uppercase tracking-widest border border-stone-200">
                 Interactive Demonstration
               </span>
               <h3 className="text-2xl md:text-3xl font-extrabold text-stone-900 tracking-tight mt-2">
@@ -273,21 +309,22 @@ export default function Home() {
               </p>
             </div>
 
-            {/* Segmented Control Tab Switcher */}
-            <div className="flex flex-col items-end gap-3">
+            {/* Segmented Control Tab Switcher & Risk Probability Box */}
+            <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3 w-full lg:w-auto">
               <TabSelector
                 tabs={simulatorTabs}
                 activeTab={activeSimTab}
                 onChange={handleTabChange}
                 layoutId="simTabPill"
+                className="w-full sm:w-auto"
               />
-              <div className="bg-[#FAF6F0] p-4 rounded-2xl border border-stone-200 text-right min-w-[200px]">
-                <span className={`px-3 py-1 rounded-full border text-xs font-bold uppercase tracking-wider ${risk.bg}`}>
+              <div className="bg-[#FAF6F0] p-3.5 sm:p-4 rounded-2xl border border-stone-200 text-left sm:text-right w-full sm:w-auto lg:min-w-[220px] flex items-center sm:block justify-between">
+                <span className={`px-3 py-1 rounded-full border text-[11px] sm:text-xs font-bold uppercase tracking-wider ${risk.bg}`}>
                   {risk.level}
                 </span>
-                <p className="text-2xl font-extrabold font-mono text-stone-900 mt-2 flex items-center justify-end gap-1">
-                  <RollingNumber value={risk.score} suffix="%" className="text-2xl font-extrabold text-stone-900" />
-                  <span className="text-xs font-sans text-stone-500 font-semibold ml-1">Probability</span>
+                <p className="text-xl sm:text-2xl font-extrabold font-mono text-stone-900 mt-0 sm:mt-2 flex items-center sm:justify-end gap-1">
+                  <RollingNumber value={risk.score} suffix="%" className="text-xl sm:text-2xl font-extrabold text-stone-900" />
+                  <span className="text-[11px] sm:text-xs font-sans text-stone-500 font-semibold ml-1">Probability</span>
                 </p>
               </div>
             </div>
@@ -407,14 +444,14 @@ export default function Home() {
             <SpringHoverCard
               actionText="Log Action"
               className="bg-[#F4EDE2] rounded-[36px] p-8 md:p-10 border-2 border-stone-300 shadow-md flex flex-col justify-between"
-              fabColor="bg-emerald-500 text-white hover:bg-emerald-600"
+              fabColor="bg-stone-900 text-white hover:bg-stone-800"
             >
-              <div className="absolute -top-3 right-8 bg-emerald-500 text-white text-[9px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full shadow-sm">
+              <div className="absolute -top-3 right-8 bg-stone-900 text-white text-[9px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full shadow-sm">
                 Active Pillar
               </div>
 
               <div>
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-2xl mb-6 shadow-md">
+                <div className="w-12 h-12 rounded-2xl bg-stone-900 text-white flex items-center justify-center text-2xl mb-6 shadow-md">
                   🤝
                 </div>
                 <h3 className="text-2xl font-extrabold text-stone-900 mb-3 tracking-tight">
