@@ -1,11 +1,19 @@
 /**
  * Home.jsx — Hope Rise Style Editorial Landing Page
- * Next-Level Premium Card Redesign for "What We Do" & "Capabilities" Grids
+ * Enhanced with Motion Engineering: Spring Hover Cards, Rolling Odometer, Segmented Tabs, Center Carousel, Floating Avatars & 3D Perspective Flips
  */
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  RollingNumber,
+  SpringHoverCard,
+  TabSelector,
+  CenterCarousel,
+  FloatingAvatar,
+  PerspectiveFlip,
+} from "../components/motion";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -43,10 +51,51 @@ const features = [
   { icon: "🛡️", title: "Actionable Insights", desc: "Clear, decision-support insight cards designed for teachers, not data scientists.", tag: "#SHAP Explainability", color: "bg-teal-100 text-teal-800" },
 ];
 
+const simulatorTabs = [
+  { id: "General", label: "General Cohort" },
+  { id: "Freshmen", label: "At-Risk Freshmen" },
+  { id: "Recovery", label: "Recovery Stage" },
+];
+
 export default function Home() {
   const [attendance, setAttendance] = useState(65);
   const [marks, setMarks] = useState(48);
   const [feeOverdue, setFeeOverdue] = useState(true);
+  const [activeSimTab, setActiveSimTab] = useState("General");
+  const [visionMode, setVisionMode] = useState("carousel"); // 'carousel' or 'marquee'
+
+  const handleTabChange = (tabId) => {
+    setActiveSimTab(tabId);
+    if (tabId === "General") {
+      setAttendance(65);
+      setMarks(48);
+      setFeeOverdue(true);
+    } else if (tabId === "Freshmen") {
+      setAttendance(45);
+      setMarks(38);
+      setFeeOverdue(true);
+    } else if (tabId === "Recovery") {
+      setAttendance(88);
+      setMarks(72);
+      setFeeOverdue(false);
+    }
+  };
+
+  const inlineSignals = [
+    { icon: "🛡️", label: "AI Risk Shield", metric: "94.2% Precision", color: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" },
+    { icon: "⚡", label: "Absence Streak Alert", metric: "3-Day Trigger", color: "bg-rose-500/20 text-rose-300 border-rose-500/30" },
+    { icon: "🤝", label: "Mentorship Logging", metric: "+18% Retention", color: "bg-blue-500/20 text-blue-300 border-blue-500/30" },
+    { icon: "📊", label: "RandomForest Scoring", metric: "Live Model", color: "bg-amber-500/20 text-amber-300 border-amber-500/30" },
+  ];
+
+  const [signalIndex, setSignalIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSignalIndex((prev) => (prev + 1) % inlineSignals.length);
+    }, 2800);
+    return () => clearInterval(timer);
+  }, []);
 
   const calcRisk = () => {
     let score = (100 - attendance) * 0.45 + (100 - marks) * 0.45 + (feeOverdue ? 15 : 0);
@@ -97,9 +146,9 @@ export default function Home() {
       </motion.nav>
 
       {/* ═══════════════════════════════════════════════════
-          HERO SECTION
+          HERO SECTION WITH DYNAMIC INLINE RISK INTELLIGENCE TICKER PILL
           ═══════════════════════════════════════════════════ */}
-      <section className="pt-12 pb-20 px-6 max-w-7xl mx-auto text-center">
+      <section className="pt-12 pb-20 px-6 max-w-7xl mx-auto text-center relative">
         <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }}>
           <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold uppercase tracking-widest mb-6">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -116,7 +165,7 @@ export default function Home() {
         >
           Sentinel{" "}
           <span className="inline-block align-middle mx-1 md:mx-3 my-1 w-24 h-12 md:w-44 md:h-20 rounded-full overflow-hidden border-2 border-stone-900/10 shadow-md">
-            <img src="/hero-mentor.png" alt="Mentor supporting student" className="w-full h-full object-cover" />
+            <img src="/hero-mentor-mf.png" alt="Male mentor supporting female student" className="w-full h-full object-cover" />
           </span>{" "}
           Support
           <br />
@@ -157,7 +206,52 @@ export default function Home() {
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          INTERACTIVE AI RISK SIMULATOR
+          DYNAMIC TRUST STRIP
+          ═══════════════════════════════════════════════════ */}
+      <section className="border-y border-stone-300/70 py-6 px-6 bg-[#F6F1EA]/60 overflow-hidden relative">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-xs font-bold tracking-widest uppercase text-stone-600">
+          <motion.div 
+            className="flex items-center gap-3 shrink-0"
+            initial={{ opacity: 0, x: -20 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+          >
+            <div className="w-8 h-8 rounded-full border border-stone-400 flex items-center justify-center bg-white shadow-sm text-lg">⚡</div>
+            <span className="text-stone-800">Early Warning Intelligence</span>
+          </motion.div>
+
+          <div className="flex-1 overflow-hidden relative w-full md:w-auto flex items-center md:justify-center mx-4 md:mx-8">
+            <div className="flex items-center gap-12 whitespace-nowrap animate-marquee opacity-80 hover:opacity-100 transition-opacity duration-500">
+               {[...Array(3)].map((_, i) => (
+                  <div key={i} className="flex items-center gap-12">
+                    <span className="font-extrabold tracking-tighter text-sm text-stone-800 flex items-center gap-2 hover:text-emerald-700 transition-colors cursor-default"><span className="text-emerald-500">✦</span> SUPABASE</span>
+                    <span className="font-extrabold tracking-tighter text-sm text-stone-800 flex items-center gap-2 hover:text-blue-700 transition-colors cursor-default"><span className="text-blue-500">✦</span> FASTAPI</span>
+                    <span className="font-extrabold tracking-tighter text-sm text-stone-800 flex items-center gap-2 hover:text-rose-700 transition-colors cursor-default"><span className="text-rose-500">✦</span> RECHARTS</span>
+                    <span className="font-extrabold tracking-tighter text-sm text-stone-800 flex items-center gap-2 hover:text-amber-700 transition-colors cursor-default"><span className="text-amber-500">✦</span> SCIKIT-LEARN</span>
+                  </div>
+               ))}
+            </div>
+            <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#F6F1EA] to-transparent z-10" />
+            <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-[#F6F1EA] to-transparent z-10" />
+          </div>
+
+          <motion.a 
+            href="#what-we-do" 
+            className="flex items-center gap-2 text-stone-700 hover:text-stone-900 transition-colors shrink-0 group"
+            initial={{ opacity: 0, x: 20 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+          >
+            <span className="group-hover:-translate-y-0.5 transition-transform duration-300">Scroll Down</span>
+            <div className="w-8 h-8 rounded-full border border-stone-400 group-hover:border-stone-900 group-hover:bg-stone-900 group-hover:text-white flex items-center justify-center transition-all animate-bounce shadow-sm">
+              ↓
+            </div>
+          </motion.a>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════
+          INTERACTIVE AI RISK SIMULATOR (WITH ODOMETER ROLLING NUMBERS & TAB SELECTOR)
           ═══════════════════════════════════════════════════ */}
       <section id="simulator" className="py-16 px-6 max-w-5xl mx-auto">
         <motion.div
@@ -175,17 +269,27 @@ export default function Home() {
                 Live AI Risk Simulator
               </h3>
               <p className="text-xs font-semibold text-stone-500 mt-1">
-                Adjust student metrics below to test real-time dropout risk scoring
+                Adjust student metrics or switch tabs to see real-time odometer risk scoring
               </p>
             </div>
 
-            <div className="bg-[#FAF6F0] p-4 rounded-2xl border border-stone-200 text-right min-w-[200px]">
-              <span className={`px-3 py-1 rounded-full border text-xs font-bold uppercase tracking-wider ${risk.bg}`}>
-                {risk.level}
-              </span>
-              <p className="text-2xl font-extrabold font-mono text-stone-900 mt-2">
-                {risk.score}% <span className="text-xs font-sans text-stone-500 font-semibold">Probability</span>
-              </p>
+            {/* Segmented Control Tab Switcher */}
+            <div className="flex flex-col items-end gap-3">
+              <TabSelector
+                tabs={simulatorTabs}
+                activeTab={activeSimTab}
+                onChange={handleTabChange}
+                layoutId="simTabPill"
+              />
+              <div className="bg-[#FAF6F0] p-4 rounded-2xl border border-stone-200 text-right min-w-[200px]">
+                <span className={`px-3 py-1 rounded-full border text-xs font-bold uppercase tracking-wider ${risk.bg}`}>
+                  {risk.level}
+                </span>
+                <p className="text-2xl font-extrabold font-mono text-stone-900 mt-2 flex items-center justify-end gap-1">
+                  <RollingNumber value={risk.score} suffix="%" className="text-2xl font-extrabold text-stone-900" />
+                  <span className="text-xs font-sans text-stone-500 font-semibold ml-1">Probability</span>
+                </p>
+              </div>
             </div>
           </div>
 
@@ -201,7 +305,7 @@ export default function Home() {
             <div className="bg-[#FAF6F0] p-6 rounded-2xl border border-stone-200">
               <div className="flex justify-between text-xs font-bold text-stone-800 mb-3">
                 <span>Attendance Rate</span>
-                <span className="font-mono text-emerald-600 font-extrabold">{attendance}%</span>
+                <RollingNumber value={attendance} suffix="%" className="font-mono text-emerald-600 font-extrabold text-xs" />
               </div>
               <input
                 type="range" min="30" max="100" value={attendance}
@@ -216,7 +320,7 @@ export default function Home() {
             <div className="bg-[#FAF6F0] p-6 rounded-2xl border border-stone-200">
               <div className="flex justify-between text-xs font-bold text-stone-800 mb-3">
                 <span>Average Marks</span>
-                <span className="font-mono text-emerald-600 font-extrabold">{marks}%</span>
+                <RollingNumber value={marks} suffix="%" className="font-mono text-emerald-600 font-extrabold text-xs" />
               </div>
               <input
                 type="range" min="20" max="100" value={marks}
@@ -248,52 +352,7 @@ export default function Home() {
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          TRUST STRIP
-          ═══════════════════════════════════════════════════ */}
-      <section className="border-y border-stone-300/70 py-6 px-6 bg-[#F6F1EA]/60 overflow-hidden relative">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-xs font-bold tracking-widest uppercase text-stone-600">
-          <motion.div 
-            className="flex items-center gap-3 shrink-0"
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-          >
-            <div className="w-8 h-8 rounded-full border border-stone-400 flex items-center justify-center bg-white shadow-sm text-lg">⚡</div>
-            <span className="text-stone-800">Early Warning Intelligence</span>
-          </motion.div>
-
-          <div className="flex-1 overflow-hidden relative w-full md:w-auto flex items-center md:justify-center mx-4 md:mx-8">
-            <div className="flex items-center gap-12 whitespace-nowrap animate-marquee opacity-80 hover:opacity-100 transition-opacity duration-500">
-               {[...Array(3)].map((_, i) => (
-                  <div key={i} className="flex items-center gap-12">
-                    <span className="font-extrabold tracking-tighter text-sm text-stone-800 flex items-center gap-2 hover:text-emerald-700 transition-colors cursor-default"><span className="text-emerald-500">✦</span> SUPABASE</span>
-                    <span className="font-extrabold tracking-tighter text-sm text-stone-800 flex items-center gap-2 hover:text-blue-700 transition-colors cursor-default"><span className="text-blue-500">✦</span> FASTAPI</span>
-                    <span className="font-extrabold tracking-tighter text-sm text-stone-800 flex items-center gap-2 hover:text-rose-700 transition-colors cursor-default"><span className="text-rose-500">✦</span> RECHARTS</span>
-                    <span className="font-extrabold tracking-tighter text-sm text-stone-800 flex items-center gap-2 hover:text-amber-700 transition-colors cursor-default"><span className="text-amber-500">✦</span> SCIKIT-LEARN</span>
-                  </div>
-               ))}
-            </div>
-            <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#F6F1EA] to-transparent z-10"></div>
-            <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-[#F6F1EA] to-transparent z-10"></div>
-          </div>
-
-          <motion.a 
-            href="#what-we-do" 
-            className="flex items-center gap-2 text-stone-700 hover:text-stone-900 transition-colors shrink-0 group"
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-          >
-            <span className="group-hover:-translate-y-0.5 transition-transform duration-300">Scroll Down</span>
-            <div className="w-8 h-8 rounded-full border border-stone-400 group-hover:border-stone-900 group-hover:bg-stone-900 group-hover:text-white flex items-center justify-center transition-all animate-bounce shadow-sm">
-              ↓
-            </div>
-          </motion.a>
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════
-          WHAT WE DO SECTION (HIGH-END EDITORIAL REDESIGN MATCHING REFERENCE)
+          WHAT WE DO SECTION (SPRING HOVER CARDS & EXPANDING FAB)
           ═══════════════════════════════════════════════════ */}
       <section id="what-we-do" className="py-24 px-6 bg-[#FCFAF6]">
         <div className="max-w-7xl mx-auto">
@@ -312,60 +371,60 @@ export default function Home() {
             </div>
           </div>
 
-          {/* 3 High-End Editorial Cards Grid (Middle Card Highlighted Cream Like Reference!) */}
+          {/* 3 Spring Hover Cards with Expanding FAB Buttons */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Card 1: White Card */}
-            <div className="group bg-white rounded-[36px] p-8 md:p-10 border border-stone-200 shadow-sm flex flex-col justify-between hover:shadow-xl hover:border-stone-900 hover:-translate-y-2 transition-all duration-300">
+            {/* Card 1 */}
+            <SpringHoverCard
+              actionText="Scan Risk"
+              className="bg-white rounded-[36px] p-8 md:p-10 border border-stone-200 shadow-sm flex flex-col justify-between"
+              fabColor="bg-stone-900 text-white hover:bg-emerald-500"
+            >
               <div>
-                <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center text-2xl mb-6 shadow-xs group-hover:scale-110 transition-transform">
+                <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center text-2xl mb-6 shadow-xs">
                   🔍
                 </div>
                 <h3 className="text-2xl font-extrabold text-stone-900 mb-3 tracking-tight">
                   Early Detection
                 </h3>
-                <p className="text-stone-600 text-sm leading-relaxed font-normal">
+                <p className="text-stone-600 text-sm leading-relaxed font-normal mb-8">
                   Identify subtle warning signs in attendance trends, academic performance drops, and fee payment delays before a student considers stepping away.
                 </p>
 
-                {/* Sub-element tag */}
-                <div className="mt-6 p-3.5 rounded-2xl bg-[#FAF6F0] border border-stone-200/80 flex items-center justify-between text-xs font-bold text-stone-700">
+                <div className="p-3.5 rounded-2xl bg-[#FAF6F0] border border-stone-200/80 flex items-center justify-between text-xs font-bold text-stone-700">
                   <span>Attendance & Marks</span>
                   <span className="font-mono text-emerald-600 font-extrabold">Live Scan</span>
                 </div>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-stone-100 flex items-center justify-between">
+              <div className="mt-12 pt-6 border-t border-stone-100 flex items-center justify-between">
                 <span className="text-[11px] font-extrabold text-stone-400 uppercase tracking-widest">
                   # Risk Analysis
                 </span>
-                <Link
-                  to="/dashboard"
-                  className="w-10 h-10 rounded-full border border-stone-300 group-hover:bg-stone-900 group-hover:text-white flex items-center justify-center text-stone-700 font-bold transition-all"
-                >
-                  ↗
-                </Link>
               </div>
-            </div>
+            </SpringHoverCard>
 
-            {/* Card 2: WARM CREAM HIGHLIGHTED CARD (Matching Reference Image Exact Highlighted Style!) */}
-            <div className="group bg-[#F4EDE2] rounded-[36px] p-8 md:p-10 border-2 border-stone-300 shadow-md flex flex-col justify-between hover:shadow-2xl hover:border-emerald-600 hover:-translate-y-2 transition-all duration-300 relative overflow-hidden">
+            {/* Card 2 (Highlighted Warm Cream Card) */}
+            <SpringHoverCard
+              actionText="Log Action"
+              className="bg-[#F4EDE2] rounded-[36px] p-8 md:p-10 border-2 border-stone-300 shadow-md flex flex-col justify-between"
+              fabColor="bg-emerald-500 text-white hover:bg-emerald-600"
+            >
               <div className="absolute -top-3 right-8 bg-emerald-500 text-white text-[9px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full shadow-sm">
                 Active Pillar
               </div>
 
               <div>
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-2xl mb-6 shadow-md group-hover:scale-110 transition-transform">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-2xl mb-6 shadow-md">
                   🤝
                 </div>
                 <h3 className="text-2xl font-extrabold text-stone-900 mb-3 tracking-tight">
                   Intervention Tracking
                 </h3>
-                <p className="text-stone-700 text-sm leading-relaxed font-medium">
+                <p className="text-stone-700 text-sm leading-relaxed font-medium mb-8">
                   Log counseling sessions, mentor discussions, and parent meetings. Track every intervention to measure what truly keeps students engaged.
                 </p>
 
-                {/* Sub-element tag */}
-                <div className="mt-6 flex items-center gap-2">
+                <div className="flex items-center gap-2">
                   <span className="px-3 py-1 rounded-full bg-white text-stone-800 text-[11px] font-bold shadow-xs">
                     # Financial Aid
                   </span>
@@ -375,35 +434,31 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-stone-300/80 flex items-center justify-between">
+              <div className="mt-12 pt-6 border-t border-stone-300/80 flex items-center justify-between">
                 <span className="text-[11px] font-extrabold text-stone-600 uppercase tracking-widest">
                   # Mentorship
                 </span>
-                {/* SOLID EMERALD CIRCULAR ACTION BUTTON (Matching Reference Image!) */}
-                <Link
-                  to="/interventions"
-                  className="w-11 h-11 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg flex items-center justify-center font-bold text-sm transition-all hover:scale-110"
-                >
-                  ↗
-                </Link>
               </div>
-            </div>
+            </SpringHoverCard>
 
-            {/* Card 3: White Card */}
-            <div className="group bg-white rounded-[36px] p-8 md:p-10 border border-stone-200 shadow-sm flex flex-col justify-between hover:shadow-xl hover:border-stone-900 hover:-translate-y-2 transition-all duration-300">
+            {/* Card 3 */}
+            <SpringHoverCard
+              actionText="View Insights"
+              className="bg-white rounded-[36px] p-8 md:p-10 border border-stone-200 shadow-sm flex flex-col justify-between"
+              fabColor="bg-stone-900 text-white hover:bg-emerald-500"
+            >
               <div>
-                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center text-2xl mb-6 shadow-xs group-hover:scale-110 transition-transform">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center text-2xl mb-6 shadow-xs">
                   🛡️
                 </div>
                 <h3 className="text-2xl font-extrabold text-stone-900 mb-3 tracking-tight">
                   Decision Support
                 </h3>
-                <p className="text-stone-600 text-sm leading-relaxed font-normal">
+                <p className="text-stone-600 text-sm leading-relaxed font-normal mb-8">
                   Not just a raw dashboard. Clear, actionable insight cards designed specifically for teachers and mentors to make confident decisions.
                 </p>
 
-                {/* Sub-element avatar stack */}
-                <div className="mt-6 flex items-center gap-3 bg-[#FAF6F0] p-3 rounded-2xl border border-stone-200/80">
+                <div className="flex items-center gap-3 bg-[#FAF6F0] p-3 rounded-2xl border border-stone-200/80">
                   <div className="flex -space-x-2">
                     <div className="w-7 h-7 rounded-full bg-emerald-500 text-white font-bold text-[10px] flex items-center justify-center border-2 border-white">S</div>
                     <div className="w-7 h-7 rounded-full bg-blue-500 text-white font-bold text-[10px] flex items-center justify-center border-2 border-white">M</div>
@@ -413,24 +468,18 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-stone-100 flex items-center justify-between">
+              <div className="mt-12 pt-6 border-t border-stone-100 flex items-center justify-between">
                 <span className="text-[11px] font-extrabold text-stone-400 uppercase tracking-widest">
                   # AI Insights
                 </span>
-                <Link
-                  to="/dashboard"
-                  className="w-10 h-10 rounded-full border border-stone-300 group-hover:bg-stone-900 group-hover:text-white flex items-center justify-center text-stone-700 font-bold transition-all"
-                >
-                  ↗
-                </Link>
               </div>
-            </div>
+            </SpringHoverCard>
           </div>
         </div>
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          CAPABILITIES SECTION (NEXT-LEVEL HIGH-END GRID REDESIGN)
+          CAPABILITIES SECTION (WITH SPRING HOVER CARDS)
           ═══════════════════════════════════════════════════ */}
       <section id="features" className="py-24 px-6 bg-[#FAF6F0]">
         <div className="max-w-7xl mx-auto">
@@ -445,39 +494,42 @@ export default function Home() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {features.map((f, i) => (
-              <div
+              <SpringHoverCard
                 key={i}
-                className="group bg-white rounded-[32px] p-8 border border-stone-200/90 shadow-sm hover:shadow-xl hover:border-emerald-500 hover:-translate-y-2 transition-all duration-300 flex flex-col justify-between"
+                actionText="Explore"
+                className="bg-white rounded-[36px] p-8 md:p-9 border border-stone-300 shadow-sm hover:shadow-2xl hover:border-stone-900 transition-all duration-300 flex flex-col justify-between overflow-hidden relative"
+                fabColor="bg-stone-900 text-white hover:bg-emerald-500"
               >
                 <div>
                   <div className="flex items-center justify-between mb-6">
-                    <div className="w-12 h-12 rounded-2xl bg-stone-100 group-hover:bg-emerald-500 group-hover:text-white transition-colors flex items-center justify-center text-2xl shadow-xs">
+                    <div className="w-13 h-13 rounded-2xl bg-[#FAF6F0] border border-stone-200 text-stone-900 group-hover:bg-stone-900 group-hover:text-white group-hover:border-stone-900 group-hover:scale-105 transition-all duration-300 flex items-center justify-center text-2xl shadow-xs">
                       {f.icon}
                     </div>
-                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${f.color}`}>
+                    <span className={`px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border border-stone-200/80 ${f.color}`}>
                       {f.tag}
                     </span>
                   </div>
-                  <h3 className="font-extrabold text-xl text-stone-900 tracking-tight">{f.title}</h3>
-                  <p className="mt-3 text-xs font-medium text-stone-600 leading-relaxed">{f.desc}</p>
+                  <h3 className="font-extrabold text-xl text-stone-900 tracking-tight">
+                    {f.title}
+                  </h3>
+                  <p className="mt-3 text-xs font-medium text-stone-600 leading-relaxed mb-8">
+                    {f.desc}
+                  </p>
                 </div>
 
-                <div className="mt-8 pt-4 border-t border-stone-100 flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-stone-400 group-hover:text-emerald-600 transition-colors">
-                    Core Capability #{i + 1}
+                <div className="pt-4 border-t border-stone-200 flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-stone-400 group-hover:text-stone-900 transition-colors">
+                    Capability 0{i + 1}
                   </span>
-                  <div className="w-7 h-7 rounded-full border border-stone-200 group-hover:border-stone-900 group-hover:bg-stone-900 group-hover:text-white flex items-center justify-center text-xs font-bold transition-all">
-                    ↗
-                  </div>
                 </div>
-              </div>
+              </SpringHoverCard>
             ))}
           </div>
         </div>
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          DUAL MARQUEE TICKER (TOP: VISION QUOTES, BOTTOM: CAPABILITIES)
+          VISION SECTION (WITH CENTER-FOCUSED CAROUSEL & 3D PERSPECTIVE FLIP)
           ═══════════════════════════════════════════════════ */}
       <section id="quotes-marquee" className="py-20 bg-[#F6F1EA]/80 overflow-hidden border-y border-stone-300/70 space-y-6">
         <div className="text-center max-w-3xl mx-auto px-6 mb-8">
@@ -487,45 +539,91 @@ export default function Home() {
           <h2 className="text-3xl md:text-5xl font-extrabold text-stone-900 tracking-tight">
             Words That Drive Education Preservation
           </h2>
-          <p className="text-xs font-bold uppercase tracking-widest text-stone-500 mt-2">
-            Hover over any quote card to pause ticker & pop out details
-          </p>
-        </div>
-
-        <div className="relative w-full py-4">
-          <div className="animate-marquee flex items-center gap-8 px-4">
-            {[...visionaryQuotes, ...visionaryQuotes].map((item, index) => (
-              <div
-                key={`${item.id}-${index}`}
-                className="group shrink-0 w-80 md:w-[420px] bg-white rounded-[32px] p-8 border border-stone-300 shadow-sm transition-all duration-300 ease-out cursor-pointer hover:z-40 hover:scale-105 hover:-translate-y-3 hover:shadow-2xl hover:border-stone-900 hover:bg-[#FFFDF9]"
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <span className="px-3 py-1 rounded-full bg-[#FAF6F0] group-hover:bg-emerald-100 group-hover:text-emerald-800 text-stone-500 text-[10px] font-bold uppercase tracking-widest transition-colors">
-                    {item.tag}
-                  </span>
-                  <div className="w-8 h-8 rounded-full border border-stone-200 group-hover:border-stone-900 group-hover:bg-stone-900 group-hover:text-white flex items-center justify-center text-stone-600 text-xs font-bold transition-colors">
-                    ↗
-                  </div>
-                </div>
-
-                <blockquote className="font-serif italic text-stone-800 group-hover:text-stone-950 text-lg md:text-xl leading-relaxed">
-                  "{item.quote}"
-                </blockquote>
-
-                <div className="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between">
-                  <div>
-                    <h4 className="font-bold text-stone-900 text-xs tracking-wide group-hover:text-emerald-700 transition-colors">
-                      {item.author}
-                    </h4>
-                  </div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 group-hover:scale-110 transition-transform">
-                    ● Vision Card
-                  </span>
-                </div>
-              </div>
-            ))}
+          
+          {/* Mode Switcher with 3D Perspective Flip */}
+          <div className="mt-6 flex items-center justify-center gap-4">
+            <TabSelector
+              tabs={[
+                { id: "carousel", label: "Center-Focused Carousel" },
+                { id: "marquee", label: "Continuous Marquee" },
+              ]}
+              activeTab={visionMode}
+              onChange={(mode) => setVisionMode(mode)}
+              layoutId="visionModePill"
+            />
           </div>
         </div>
+
+        {/* 3D Perspective Flip Container */}
+        <PerspectiveFlip activeKey={visionMode} className="w-full">
+          {visionMode === "carousel" ? (
+            <CenterCarousel
+              items={visionaryQuotes}
+              renderItem={(item, isCenter) => (
+                <div className="w-80 md:w-[420px] bg-white rounded-[32px] p-8 border border-stone-300 shadow-lg flex flex-col justify-between h-[300px]">
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="px-3 py-1 rounded-full bg-[#FAF6F0] text-emerald-800 text-[10px] font-bold uppercase tracking-widest">
+                        {item.tag}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600">
+                        {isCenter ? "● Active Card" : "Side Preview"}
+                      </span>
+                    </div>
+
+                    <blockquote className="font-serif italic text-stone-800 text-lg md:text-xl leading-relaxed">
+                      "{item.quote}"
+                    </blockquote>
+                  </div>
+
+                  <div className="pt-4 border-t border-stone-100 flex items-center justify-between">
+                    <h4 className="font-bold text-stone-900 text-xs tracking-wide">
+                      {item.author}
+                    </h4>
+                    <div className="w-7 h-7 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-bold">
+                      ↗
+                    </div>
+                  </div>
+                </div>
+              )}
+            />
+          ) : (
+            <div className="relative w-full py-4">
+              <div className="animate-marquee flex items-center gap-8 px-4">
+                {[...visionaryQuotes, ...visionaryQuotes].map((item, index) => (
+                  <div
+                    key={`${item.id}-${index}`}
+                    className="group shrink-0 w-80 md:w-[420px] bg-white rounded-[32px] p-8 border border-stone-300 shadow-sm transition-all duration-300 ease-out cursor-pointer hover:z-40 hover:scale-105 hover:-translate-y-3 hover:shadow-2xl hover:border-stone-900 hover:bg-[#FFFDF9]"
+                  >
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="px-3 py-1 rounded-full bg-[#FAF6F0] group-hover:bg-emerald-100 group-hover:text-emerald-800 text-stone-500 text-[10px] font-bold uppercase tracking-widest transition-colors">
+                        {item.tag}
+                      </span>
+                      <div className="w-8 h-8 rounded-full border border-stone-200 group-hover:border-stone-900 group-hover:bg-stone-900 group-hover:text-white flex items-center justify-center text-stone-600 text-xs font-bold transition-colors">
+                        ↗
+                      </div>
+                    </div>
+
+                    <blockquote className="font-serif italic text-stone-800 group-hover:text-stone-950 text-lg md:text-xl leading-relaxed">
+                      "{item.quote}"
+                    </blockquote>
+
+                    <div className="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between">
+                      <div>
+                        <h4 className="font-bold text-stone-900 text-xs tracking-wide group-hover:text-emerald-700 transition-colors">
+                          {item.author}
+                        </h4>
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 group-hover:scale-110 transition-transform">
+                        ● Vision Card
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </PerspectiveFlip>
 
         <div className="relative w-full py-2">
           <div className="flex items-center justify-center gap-4 flex-wrap max-w-6xl mx-auto px-6">
@@ -542,7 +640,7 @@ export default function Home() {
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          FOOTER: 2026 with Sentinel
+          FOOTER
           ═══════════════════════════════════════════════════ */}
       <footer className="py-12 px-6 border-t border-stone-300 bg-[#FAF6F0]">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-semibold tracking-wider text-stone-600">
