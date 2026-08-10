@@ -1,0 +1,134 @@
+/**
+ * Login.jsx — Editorial Hope Rise Style Sign-In Page
+ */
+import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { useAuth } from "../context/AuthContext";
+
+export default function Login() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const { signIn } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    const { error: err } = await signIn(email, password);
+    if (err) {
+      setError(err.message);
+      setLoading(false);
+    } else {
+      navigate("/dashboard", { replace: true });
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FAF6F0] text-stone-900 flex flex-col justify-between p-6 md:p-12">
+      {/* Top Bar */}
+      <div className="max-w-7xl w-full mx-auto flex items-center justify-between">
+        <Link to="/" className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-bold">
+            S
+          </div>
+          <span className="font-extrabold text-sm uppercase tracking-widest text-stone-900">
+            Sentinel
+          </span>
+        </Link>
+        <Link
+          to="/dashboard"
+          className="px-5 py-2.5 rounded-full border border-stone-300 hover:border-stone-900 text-stone-800 text-xs font-bold uppercase tracking-widest flex items-center gap-2 transition-all"
+        >
+          <span>Quick Preview Roster</span>
+          <div className="w-5 h-5 rounded-full border border-stone-400 flex items-center justify-center text-[10px]">
+            ↗
+          </div>
+        </Link>
+      </div>
+
+      {/* Main Login Card */}
+      <motion.div
+        className="max-w-md w-full mx-auto bg-white rounded-[36px] p-8 md:p-12 border border-stone-200 shadow-sm my-12"
+        initial={{ opacity: 0, y: 25 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <div className="text-center mb-8">
+          <span className="inline-block px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-widest mb-3">
+            Mentor Portal Access
+          </span>
+          <h1 className="text-3xl font-extrabold text-stone-900 tracking-tight">
+            Sign In to Sentinel
+          </h1>
+          <p className="text-stone-500 font-semibold text-xs uppercase tracking-wider mt-2">
+            Decision Support & Risk Intelligence System
+          </p>
+        </div>
+
+        {error && (
+          <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-2">
+              Faculty / Mentor Email
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="e.g. mentor@college.edu"
+              className="w-full px-5 py-3.5 rounded-2xl bg-[#FAF6F0] border border-stone-200 text-stone-900 text-xs font-bold outline-none focus:border-emerald-500 transition-colors"
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-xs font-bold uppercase tracking-wider text-stone-700">
+                Password
+              </label>
+              <a href="#forgot" className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 hover:underline">
+                Forgot?
+              </a>
+            </div>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              placeholder="••••••••"
+              className="w-full px-5 py-3.5 rounded-2xl bg-[#FAF6F0] border border-stone-200 text-stone-900 text-xs font-bold outline-none focus:border-emerald-500 transition-colors"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-4 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold uppercase tracking-widest shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
+          >
+            {loading ? "Verifying Session..." : "Enter Portal →"}
+          </button>
+        </form>
+
+        <div className="mt-8 pt-6 border-t border-stone-100 text-center">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
+            Auth Status: <span className="text-emerald-600 font-extrabold">Bypassed (Scaffold Mode Active)</span>
+          </p>
+        </div>
+      </motion.div>
+
+      {/* Footer */}
+      <div className="text-center text-xs font-bold uppercase tracking-wider text-stone-500">
+        Sentinel Early Warning System · PS-25102
+      </div>
+    </div>
+  );
+}
