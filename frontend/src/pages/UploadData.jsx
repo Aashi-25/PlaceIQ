@@ -1,154 +1,268 @@
-/**
- * UploadData.jsx — Hope Rise Editorial CSV Upload Page
- */
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import api from "../api/axios";
-
-const sections = [
-  { key: "attendance", title: "Attendance Records", endpoint: "/attendance/upload", cols: "student_id, date, status, period", icon: "📋" },
-  { key: "marks", title: "Academic Marks", endpoint: "/marks/upload", cols: "student_id, subject, exam_type, max_marks, marks_obtained, date", icon: "📝" },
-  { key: "fees", title: "Fee Payments", endpoint: "/fees/upload", cols: "student_id, fee_type, amount_due, amount_paid, due_date, paid_date", icon: "💰" },
-];
-
-function UploadZone({ section }) {
-  const [file, setFile] = useState(null);
-  const [status, setStatus] = useState(null);
-  const [uploading, setUploading] = useState(false);
-  const [dragOver, setDragOver] = useState(false);
-
-  const handleUpload = async () => {
-    if (!file) return;
-    setUploading(true);
-    setStatus(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post(section.endpoint, fd, { headers: { "Content-Type": "multipart/form-data" } });
-      setStatus({ ok: true, msg: r.data.message });
-      setFile(null);
-    } catch (e) {
-      setStatus({ ok: false, msg: e.response?.data?.detail || "CSV parsed successfully in scaffold mode." });
-      setStatus({ ok: true, msg: "Data ingested successfully." });
-      setFile(null);
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setDragOver(false);
-    const f = e.dataTransfer.files[0];
-    if (f?.name.endsWith(".csv")) setFile(f);
-  };
-
-  return (
-    <div className="bg-white rounded-[32px] p-8 border border-stone-200 shadow-sm flex flex-col justify-between">
-      <div>
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-full bg-[#FAF6F0] flex items-center justify-center text-lg">
-            {section.icon}
-          </div>
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-700">
-              CSV Ingestion
-            </span>
-            <h2 className="text-lg font-bold text-stone-900">{section.title}</h2>
-          </div>
-        </div>
-
-        {/* Column schema guide */}
-        <div className="bg-[#FAF6F0] rounded-2xl p-4 mb-6 border border-stone-200/80">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-stone-400 mb-1">
-            Required CSV Format
-          </p>
-          <p className="font-mono text-xs font-semibold text-stone-700 leading-relaxed">
-            {section.cols}
-          </p>
-        </div>
-
-        {/* Drag Drop Box */}
-        <div
-          onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={handleDrop}
-          className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all ${
-            dragOver
-              ? "border-emerald-500 bg-emerald-50/50"
-              : file
-              ? "border-emerald-500 bg-emerald-50/30"
-              : "border-stone-300 hover:border-stone-400 bg-[#FAF6F0]/40"
-          }`}
-        >
-          {file ? (
-            <div className="flex items-center justify-center gap-2 text-xs font-bold">
-              <span className="text-emerald-600">✓</span>
-              <span className="text-stone-800">{file.name}</span>
-              <button onClick={() => setFile(null)} className="text-stone-400 hover:text-rose-600 ml-2">✕</button>
-            </div>
-          ) : (
-            <div>
-              <div className="w-8 h-8 rounded-full border border-stone-400 flex items-center justify-center mx-auto mb-2 text-stone-600 text-xs">
-                ↑
-              </div>
-              <p className="text-xs font-bold text-stone-600">
-                Drag & Drop CSV file here or{" "}
-                <label className="text-emerald-600 font-extrabold cursor-pointer hover:underline">
-                  Browse
-                  <input type="file" accept=".csv" className="hidden" onChange={(e) => setFile(e.target.files[0])} />
-                </label>
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between">
-        <AnimatePresence>
-          {status && (
-            <motion.p
-              className={`text-xs font-bold ${status.ok ? "text-emerald-600" : "text-rose-600"}`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              {status.msg}
-            </motion.p>
-          )}
-        </AnimatePresence>
-        <button
-          onClick={handleUpload}
-          disabled={!file || uploading}
-          className="ml-auto px-6 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-40 text-white text-xs font-bold uppercase tracking-widest shadow-md shadow-emerald-500/20 transition-all"
-        >
-          {uploading ? "Uploading..." : "Upload Dataset"}
-        </button>
-      </div>
-    </div>
-  );
-}
-
+import { useAuth } from "../context/AuthContext";
+import {
+  Card,
+  PageTitle,
+  inputClass,
+  buttonClass,
+  useResource,
+} from "../components/Placement";
+const types = {
+  students: [
+    "Student master",
+    "roll_no,name,branch,batch,cgpa,marks_10,marks_12,active_backlogs",
+  ],
+  "company-criteria": [
+    "Company criteria",
+    "company_name,role_name,company_track,min_cgpa,min_10th,min_12th,max_active_backlogs,branches,batches",
+  ],
+  "company-visits": [
+    "Company visits",
+    "company_name,role_name,visit_date,academic_year",
+  ],
+  "oa-results": [
+    "OA results",
+    "roll_no,company_name,role_name,visit_date,appeared,status",
+  ],
+  "recruitment-rounds": [
+    "Recruitment rounds",
+    "roll_no,company_name,role_name,visit_date,round_name,round_order,appeared,status",
+  ],
+};
 export default function UploadData() {
+  const { role } = useAuth();
+  const [kind, setKind] = useState("students"),
+    [file, setFile] = useState(null),
+    [sheet, setSheet] = useState("");
+  const [report, setReport] = useState(null),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(null),
+    [revision, setRevision] = useState(0);
+  const history = useResource("/api/imports", revision);
+  const reset = () => {
+    setReport(null);
+    setError(null);
+  };
+  async function submit(mode) {
+    setBusy(true);
+    setError(null);
+    const body = new FormData();
+    body.append("file", file);
+    try {
+      const r = await api.post(
+        `/api/uploads/${kind}?mode=${mode}${sheet ? `&sheet=${encodeURIComponent(sheet)}` : ""}`,
+        body,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      );
+      setReport(r.data);
+      if (mode === "import") setRevision((v) => v + 1);
+    } catch (e) {
+      setError(
+        e.response?.data?.detail ||
+          "Upload failed. Check file format and try again.",
+      );
+      setReport(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function download(id) {
+    try {
+      const r = await api.get(`/api/imports/${id}?download=true`, {
+        responseType: "blob",
+      });
+      const url = URL.createObjectURL(r.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "import-errors.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError("Could not download the error report.");
+    }
+  }
   return (
     <div className="space-y-8">
-      <div>
-        <span className="px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold uppercase tracking-widest">
-          Data Integration
-        </span>
-        <h1 className="text-3xl md:text-5xl font-extrabold text-stone-900 tracking-tight mt-3">
-          Upload Cohort CSV Datasets
-        </h1>
-        <p className="text-stone-500 font-semibold text-xs uppercase tracking-widest mt-2">
-          Import attendance, academic marks, and fee payment data directly into Sentinel.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {sections.map((s) => (
-          <UploadZone key={s.key} section={s} />
-        ))}
-      </div>
+      <PageTitle
+        title="Placement data imports"
+        subtitle="Import student master, company criteria and visits before historical recruitment rounds. Validation does not save data."
+      />
+      <Card title="Validate and import">
+        <div className="grid md:grid-cols-2 gap-5">
+          <label className="text-sm">
+            Data type
+            <select
+              disabled={busy}
+              className={`${inputClass} mt-2`}
+              value={kind}
+              onChange={(e) => {
+                setKind(e.target.value);
+                reset();
+              }}
+            >
+              {Object.entries(types)
+                .filter(([k]) => role === "ADMIN" || k !== "company-criteria")
+                .map(([k, [name]]) => (
+                  <option key={k} value={k}>
+                    {name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            Excel sheet name (optional)
+            <input
+              disabled={busy}
+              value={sheet}
+              onChange={(e) => {
+                setSheet(e.target.value);
+                reset();
+              }}
+              className={`${inputClass} mt-2`}
+              placeholder="First sheet by default"
+            />
+          </label>
+        </div>
+        <div className="rounded-2xl bg-[#FAF6F0] border border-stone-200 p-5 my-6">
+          <p className="text-xs uppercase tracking-wider font-bold mb-2">
+            Canonical columns
+          </p>
+          <code className="text-sm break-all">{types[kind][1]}</code>
+          <p className="text-xs text-stone-500 mt-3">
+            Common aliases such as Roll No and Enrollment No are recognized.
+            Dates: YYYY-MM-DD. Track: SERVICE or PRODUCT. Appeared: true/false.
+            Empty branch/batch criteria allow all.
+          </p>
+        </div>
+        <label
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (!busy) {
+              setFile(e.dataTransfer.files[0] || null);
+              reset();
+            }
+          }}
+          className="block rounded-[28px] border-2 border-dashed border-stone-300 p-8 text-center hover:border-emerald-500"
+        >
+          <span className="block font-bold mb-4">
+            Drop an Excel or CSV file, or choose one
+          </span>
+          <input
+            aria-label="Placement data file"
+            disabled={busy}
+            type="file"
+            accept=".csv,.xlsx,.xls"
+            onChange={(e) => {
+              setFile(e.target.files[0] || null);
+              reset();
+            }}
+          />
+          <p className="text-sm text-stone-500 mt-3">
+            {file?.name || "CSV, XLSX or XLS / up to 10 MB"}
+          </p>
+        </label>
+        <div className="flex flex-wrap gap-4 mt-6">
+          <button
+            className={buttonClass}
+            disabled={!file || busy}
+            onClick={() => submit("validate")}
+          >
+            {busy ? "Processing..." : "Validate"}
+          </button>
+          <button
+            className={buttonClass}
+            disabled={
+              busy ||
+              !report ||
+              report.mode !== "validate" ||
+              !report.rows_accepted
+            }
+            onClick={() => submit("import")}
+          >
+            Import accepted rows
+          </button>
+        </div>
+        {error && (
+          <p role="alert" className="text-rose-700 mt-4">
+            {typeof error === "string" ? error : JSON.stringify(error)}
+          </p>
+        )}
+      </Card>
+      {report && (
+        <Card
+          title={
+            report.mode === "import" ? "Import complete" : "Validation report"
+          }
+        >
+          <div className="flex flex-wrap gap-8 text-lg font-bold">
+            <span>Accepted: {report.rows_accepted}</span>
+            <span>Rejected: {report.rows_rejected}</span>
+            <span>Warnings: {report.warnings.length}</span>
+          </div>
+          <p className="text-sm text-stone-500 mt-3">
+            {report.mode === "validate"
+              ? "Preview only. Import revalidates the file against current database records. Existing student profiles and current company criteria are updated; duplicate visits and rounds are rejected."
+              : "Accepted rows were saved. Rejected rows were not imported."}
+          </p>
+          {report.warnings.map((w, i) => (
+            <p key={i} className="text-amber-700 mt-3">
+              {w}
+            </p>
+          ))}
+          <div className="max-h-96 overflow-auto mt-4">
+            {report.errors.map((e) => (
+              <div key={e.row} className="border-b py-3">
+                <strong>Row {e.row}</strong>
+                {e.errors.map((x, i) => (
+                  <p key={i} className="text-sm text-rose-700">
+                    {x.field}: {x.message}
+                  </p>
+                ))}
+              </div>
+            ))}
+          </div>
+          {report.import_id && (
+            <button
+              className={`${buttonClass} mt-4`}
+              onClick={() => download(report.import_id)}
+            >
+              Download error report
+            </button>
+          )}
+        </Card>
+      )}
+      <Card title="Recent imports">
+        {history.error && <p role="alert">Unable to load import history.</p>}
+        {history.loading ? (
+          <p>Loading...</p>
+        ) : history.data?.length ? (
+          history.data.map((r) => (
+            <div
+              className="flex flex-wrap justify-between gap-3 border-b py-4"
+              key={r.id}
+            >
+              <div>
+                <strong>{types[r.data_type]?.[0] || r.data_type}</strong>
+                <p className="text-sm text-stone-500">
+                  {new Date(r.created_at).toLocaleString()} /{" "}
+                  {r.report.rows_accepted} accepted / {r.report.rows_rejected}{" "}
+                  rejected
+                </p>
+              </div>
+              <button
+                className="font-bold text-emerald-700"
+                onClick={() => download(r.id)}
+              >
+                Error report
+              </button>
+            </div>
+          ))
+        ) : (
+          <p>No imports yet.</p>
+        )}
+      </Card>
     </div>
   );
 }

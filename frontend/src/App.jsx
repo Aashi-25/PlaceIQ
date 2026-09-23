@@ -13,6 +13,7 @@ import StudentDetail from "./pages/StudentDetail";
 import UploadData from "./pages/UploadData";
 import Interventions from "./pages/Interventions";
 import AdminPanel from "./pages/AdminPanel";
+import Companies from "./pages/Companies";
 
 export default function App() {
   // Initialize Lenis smooth momentum scrolling
@@ -24,13 +25,14 @@ export default function App() {
       smoothTouch: false,
     });
 
+    let frame;
     function raf(time) {
       lenis.raf(time);
-      requestAnimationFrame(raf);
+      frame = requestAnimationFrame(raf);
     }
-    requestAnimationFrame(raf);
+    frame = requestAnimationFrame(raf);
 
-    return () => lenis.destroy();
+    return () => { cancelAnimationFrame(frame); lenis.destroy(); };
   }, []);
 
   return (
@@ -39,13 +41,14 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
 
-      {/* Authenticated routes (bypassed for instant preview) */}
+      {/* Authenticated routes with role checks */}
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/students/:id" element={<StudentDetail />} />
           <Route path="/upload" element={<UploadData />} />
           <Route path="/interventions" element={<Interventions />} />
+          <Route path="/companies" element={<Companies />} />
           <Route path="/admin" element={<AdminPanel />} />
         </Route>
       </Route>

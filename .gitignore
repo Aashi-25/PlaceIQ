@@ -19,6 +19,8 @@ __pycache__/
 venv/
 env/
 .venv/
+.postgres-check/
+.pytest_cache/
 .env/
 
 # Editor directories and files

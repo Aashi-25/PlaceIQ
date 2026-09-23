@@ -33,17 +33,17 @@ export default function Login() {
       <div className="max-w-7xl w-full mx-auto flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-bold">
-            S
+            P
           </div>
           <span className="font-extrabold text-sm uppercase tracking-widest text-stone-900">
-            Sentinel
+            PlaceIQ
           </span>
         </Link>
         <Link
           to="/dashboard"
           className="px-5 py-2.5 rounded-full border border-stone-300 hover:border-stone-900 text-stone-800 text-xs font-bold uppercase tracking-widest flex items-center gap-2 transition-all"
         >
-          <span>Quick Preview Roster</span>
+          <span>Placement Dashboard</span>
           <div className="w-5 h-5 rounded-full border border-stone-400 flex items-center justify-center text-[10px]">
             ↗
           </div>
@@ -59,13 +59,13 @@ export default function Login() {
       >
         <div className="text-center mb-8">
           <span className="inline-block px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-widest mb-3">
-            Mentor Portal Access
+            Placement Portal Access
           </span>
           <h1 className="text-3xl font-extrabold text-stone-900 tracking-tight">
-            Sign In to Sentinel
+            Sign In to PlaceIQ
           </h1>
           <p className="text-stone-500 font-semibold text-xs uppercase tracking-wider mt-2">
-            Decision Support & Risk Intelligence System
+            Placement Prediction & Readiness System
           </p>
         </div>
 
@@ -95,9 +95,7 @@ export default function Login() {
               <label className="text-xs font-bold uppercase tracking-wider text-stone-700">
                 Password
               </label>
-              <a href="#forgot" className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 hover:underline">
-                Forgot?
-              </a>
+              <span className="text-[10px] text-stone-500">Contact your TPC for account help</span>
             </div>
             <input
               type="password"
@@ -120,14 +118,14 @@ export default function Login() {
 
         <div className="mt-8 pt-6 border-t border-stone-100 text-center">
           <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
-            Auth Status: <span className="text-emerald-600 font-extrabold">Bypassed (Scaffold Mode Active)</span>
+            Auth Status: <span className="text-emerald-600 font-extrabold">Supabase authentication</span>
           </p>
         </div>
       </motion.div>
 
       {/* Footer */}
       <div className="text-center text-xs font-bold uppercase tracking-wider text-stone-500">
-        Sentinel Early Warning System · PS-25102
+        PlaceIQ Placement Readiness System · PS-25102
       </div>
     </div>
   );

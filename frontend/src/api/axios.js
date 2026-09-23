@@ -38,7 +38,7 @@ if (!supabase) {
   console.warn(
     "⚠️ Supabase client not initialized — VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY is missing.\n" +
     "   Copy .env.example → .env and fill in your Supabase credentials.\n" +
-    "   Running in scaffold mode (no auth)."
+    "   Sign-in is unavailable until Supabase is configured."
   );
 }
 

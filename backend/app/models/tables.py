@@ -30,7 +30,14 @@ class Student(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name = Column(String(200), nullable=False)
-    enrollment_no = Column(String(50), unique=True, nullable=False)
+    enrollment_no = Column(String(50), unique=True, nullable=True)
+    hashed_roll_no = Column(String(64), unique=True, nullable=True)
+    branch = Column(String(100), nullable=True)
+    batch = Column(Integer, nullable=True)
+    cgpa = Column(Float, nullable=True)
+    marks_10 = Column(Float, nullable=True)
+    marks_12 = Column(Float, nullable=True)
+    active_backlogs = Column(Integer, nullable=True)
     email = Column(String(200), unique=True, nullable=True)
     department = Column(String(100), nullable=True)
     semester = Column(Integer, nullable=True)
@@ -58,12 +65,8 @@ class Attendance(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     student_id = Column(UUID(as_uuid=True), ForeignKey("students.id"), nullable=False)
-    date = Column(Date, nullable=False)
-    status = Column(
-        String(10), nullable=False,
-        comment="present / absent / late"
-    )
-    period = Column(String(20), nullable=True, comment="e.g. '1st period', 'Lab 2'")
+    month = Column(String(20), nullable=False)
+    attendance_percent = Column(Float, nullable=False)
     created_at = Column(DateTime, server_default=func.now())
 
     student = relationship("Student", back_populates="attendances")
@@ -80,8 +83,8 @@ class Mark(Base):
         String(50), nullable=False,
         comment="e.g. 'midterm', 'final', 'quiz', 'assignment'"
     )
-    max_marks = Column(Integer, nullable=False)
-    marks_obtained = Column(Integer, nullable=False)
+    max_marks = Column(Float, nullable=False)
+    marks_obtained = Column(Float, nullable=False)
     date = Column(Date, nullable=True)
     created_at = Column(DateTime, server_default=func.now())
 
@@ -94,14 +97,22 @@ class Fee(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     student_id = Column(UUID(as_uuid=True), ForeignKey("students.id"), nullable=False)
-    fee_type = Column(String(50), nullable=False, comment="e.g. 'tuition', 'hostel', 'exam'")
-    amount_due = Column(Float, nullable=False)
-    amount_paid = Column(Float, nullable=False, default=0.0)
-    due_date = Column(Date, nullable=False)
-    paid_date = Column(Date, nullable=True)
+    semester_fee_status = Column(String(50), nullable=False, comment="Paid / Overdue / Pending")
+    due_amount = Column(Float, nullable=False, default=0.0)
     created_at = Column(DateTime, server_default=func.now())
 
     student = relationship("Student", back_populates="fees")
+
+
+# ── Validation Labels (Ground Truth) ─────────────────────
+class ValidationLabel(Base):
+    __tablename__ = "validation_labels"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    student_id = Column(String(50), nullable=False, unique=True, comment="Matches student enrollment_no")
+    actual_outcome = Column(String(50), nullable=False, comment="Dropout / Enrolled / Graduate")
+    created_at = Column(DateTime, server_default=func.now())
+
 
 
 # ── Behavior Incidents ────────────────────────────────────

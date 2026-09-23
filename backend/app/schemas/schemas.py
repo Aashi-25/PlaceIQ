@@ -68,24 +68,24 @@ class StudentOut(BaseModel):
 # ═══════════════════════════════════════════════════════════
 #  Attendance — CSV upload + response
 # ═══════════════════════════════════════════════════════════
+#  Attendance — CSV upload + response
+# ═══════════════════════════════════════════════════════════
 
 class AttendanceRow(BaseModel):
     """
     Shape of ONE ROW in an attendance CSV upload.
-    Columns the CSV must have: student_id, date, status, period
+    Columns: student_id, month, attendance_percent
     """
-    student_id: UUID
-    date: date
-    status: str = Field(..., description="present / absent / late")
-    period: Optional[str] = Field(None, description="e.g. '1st period', 'Lab 2'")
+    student_id: str
+    month: str
+    attendance_percent: float = Field(..., description="Percentage between 0 and 100")
 
 
 class AttendanceOut(BaseModel):
     id: UUID
     student_id: UUID
-    date: date
-    status: str
-    period: Optional[str]
+    month: str
+    attendance_percent: float
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -98,14 +98,13 @@ class AttendanceOut(BaseModel):
 class MarkRow(BaseModel):
     """
     Shape of ONE ROW in a marks CSV upload.
-    Columns: student_id, subject, exam_type, max_marks, marks_obtained, date
+    Columns: student_id, exam_type, subject, marks_obtained, max_marks
     """
-    student_id: UUID
+    student_id: str
+    exam_type: str
     subject: str
-    exam_type: str = Field(..., description="midterm / final / quiz / assignment")
-    max_marks: int
-    marks_obtained: int
-    date: Optional[date] = None
+    marks_obtained: float
+    max_marks: float
 
 
 class MarkOut(BaseModel):
@@ -113,9 +112,9 @@ class MarkOut(BaseModel):
     student_id: UUID
     subject: str
     exam_type: str
-    max_marks: int
-    marks_obtained: int
-    date: Optional[date]
+    max_marks: float
+    marks_obtained: float
+    date: Optional[date] = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -128,27 +127,22 @@ class MarkOut(BaseModel):
 class FeeRow(BaseModel):
     """
     Shape of ONE ROW in a fees CSV upload.
-    Columns: student_id, fee_type, amount_due, amount_paid, due_date, paid_date
+    Columns: student_id, semester_fee_status, due_amount
     """
-    student_id: UUID
-    fee_type: str = Field(..., description="tuition / hostel / exam")
-    amount_due: float
-    amount_paid: float = 0.0
-    due_date: date
-    paid_date: Optional[date] = None
+    student_id: str
+    semester_fee_status: str = Field(..., description="Paid / Overdue / Pending")
+    due_amount: float = 0.0
 
 
 class FeeOut(BaseModel):
     id: UUID
     student_id: UUID
-    fee_type: str
-    amount_due: float
-    amount_paid: float
-    due_date: date
-    paid_date: Optional[date]
+    semester_fee_status: str
+    due_amount: float
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
 
 
 # ═══════════════════════════════════════════════════════════
@@ -216,6 +210,15 @@ class AlertOut(BaseModel):
 
 
 # ═══════════════════════════════════════════════════════════
+#  Validation Ground Truth
+# ═══════════════════════════════════════════════════════════
+
+class ValidationLabelRow(BaseModel):
+    student_id: str
+    actual_outcome: str = Field(..., description="Dropout / Enrolled / Graduate")
+
+
+# ═══════════════════════════════════════════════════════════
 #  Generic responses
 # ═══════════════════════════════════════════════════════════
 
@@ -223,3 +226,14 @@ class MessageResponse(BaseModel):
     """Simple message response for operations like CSV upload."""
     message: str
     count: Optional[int] = None  # e.g. number of rows imported
+
+
+class UploadResultResponse(BaseModel):
+    """Detailed response for CSV ingestion with row counts & feedback."""
+    message: str
+    rows_received: int
+    rows_accepted: int
+    rows_rejected: int
+    rejected_reasons: list[dict] = []
+    preview: list[dict] = []
+

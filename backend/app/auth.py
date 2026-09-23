@@ -1,41 +1,18 @@
-"""
-auth.py — Supabase-based authentication for FastAPI
+"""Verify Supabase sessions and authorize using server-managed profiles.
 
-HOW AUTH WORKS (end-to-end):
-────────────────────────────
-1. The React frontend uses @supabase/supabase-js to sign the user in.
-   Supabase returns a JWT (access_token) stored in the browser.
-
-2. Every API call from React attaches that JWT via an Axios interceptor:
-      Authorization: Bearer <access_token>
-
-3. This file (auth.py) provides a FastAPI *dependency* called
-   `get_current_user` that:
-   a) Extracts the Bearer token from the request header
-   b) Calls supabase.auth.get_user(token) using the Supabase Python
-      client initialized with the SERVICE ROLE KEY
-   c) If valid → returns user info (id, email, role)
-      If invalid/expired → raises 401
-
-WHY supabase.auth.get_user() instead of manual JWT decoding?
-→ Supabase handles key rotation internally.  If we decoded JWTs manually
-  with python-jose, we'd need to track the JWT secret and update it if
-  Supabase rotates keys.  get_user() is one call and always correct.
-
-ROLES:
-→ We store the user's role ("teacher" or "admin") in Supabase's
-  user_metadata.  When you create a user in Supabase, set:
-      { "user_metadata": { "role": "teacher" } }
-  The `require_role` wrapper restricts certain endpoints to admins.
+Editable Supabase user metadata is never used for role decisions.
 """
 
-from functools import wraps
 from typing import Any
 
 from fastapi import Depends, HTTPException, Request, status
 from supabase import create_client, Client
 
 from app.config import settings
+from app.db import get_db
+from app.models.placement import Profile
+from sqlalchemy.orm import Session
+from uuid import UUID
 
 # ── Supabase server client (service role) ─────────────────
 # The service-role key bypasses Row Level Security and can validate
@@ -60,7 +37,7 @@ def _extract_token(request: Request) -> str:
     return auth_header.split(" ", 1)[1]
 
 
-async def get_current_user(request: Request) -> dict[str, Any]:
+async def get_current_user(request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
     """
     FastAPI dependency — verifies the Supabase JWT and returns user info.
 
@@ -80,7 +57,7 @@ async def get_current_user(request: Request) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Token verification failed: {exc}",
+            detail="Invalid or expired session",
         )
 
     user = response.user
@@ -90,17 +67,21 @@ async def get_current_user(request: Request) -> dict[str, Any]:
             detail="Invalid or expired token",
         )
 
-    # Extract role from user_metadata (defaults to "teacher" if not set)
-    role = (user.user_metadata or {}).get("role", "teacher")
+    # Resolve role from the protected application profile.
+    profile = db.get(Profile, UUID(str(user.id)))
+    if profile is None:
+        raise HTTPException(status_code=403, detail="Account has no PlaceIQ profile. Contact your administrator.")
+    role = profile.role
 
     return {
         "id": str(user.id),
         "email": user.email,
         "role": role,
+        "student_id": str(profile.student_id) if profile.student_id else None,
     }
 
 
-def require_role(required_role: str):
+def require_role(*required_roles: str):
     """
     Returns a FastAPI dependency that checks the user's role.
 
@@ -112,11 +93,10 @@ def require_role(required_role: str):
     If the user's role doesn't match, raises 403 Forbidden.
     """
     async def role_checker(user: dict = Depends(get_current_user)):
-        if user["role"] != required_role:
+        if user["role"] not in required_roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"This endpoint requires the '{required_role}' role. "
-                       f"Your role: '{user['role']}'",
+                detail="Your role cannot access this resource",
             )
         return user
     return role_checker

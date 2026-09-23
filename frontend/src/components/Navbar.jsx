@@ -25,7 +25,7 @@ export default function Navbar({ onOpenMobileMenu }) {
           Decision Support System
         </span>
         <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">
-          Scaffold Mode
+          Placement readiness
         </span>
       </div>
 

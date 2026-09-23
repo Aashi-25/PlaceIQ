@@ -1,64 +1,56 @@
 """
-risk_scores.py — Risk score endpoints
-
-Risk scores are computed by the ML model / rule engine (future).
-For now these endpoints return dummy data so the frontend can render
-risk badges and trend charts.
+risk_scores.py — Risk score calculation & list endpoints
 """
 
-from uuid import UUID, uuid4
-from datetime import datetime
-
+from uuid import UUID
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
 
-from app.auth import get_current_user
-from app.schemas.schemas import RiskScoreOut
+from app.db import get_db
+from app.models.tables import RiskScore
+from app.schemas.schemas import RiskScoreOut, MessageResponse
+from app.services.risk_engine import calculate_all_risks, calculate_risk
 
 router = APIRouter(prefix="/risk-scores", tags=["Risk Scores"])
 
-# Dummy data for the frontend
-DUMMY_SCORES = [
-    RiskScoreOut(
-        id=uuid4(), student_id=uuid4(), score=0.82, risk_level="high",
-        factors='{"attendance": 0.4, "marks": 0.3, "fees": 0.12}',
-        calculated_at=datetime.now(),
-    ),
-    RiskScoreOut(
-        id=uuid4(), student_id=uuid4(), score=0.35, risk_level="medium",
-        factors='{"attendance": 0.15, "marks": 0.2}',
-        calculated_at=datetime.now(),
-    ),
-    RiskScoreOut(
-        id=uuid4(), student_id=uuid4(), score=0.1, risk_level="low",
-        factors='{"attendance": 0.05}',
-        calculated_at=datetime.now(),
-    ),
-]
+
+@router.post("/recalculate", response_model=MessageResponse)
+async def batch_recalculate_risk_scores(db: Session = Depends(get_db)):
+    """Triggers batch risk score calculation for all students in the database."""
+    count = calculate_all_risks(db)
+    return MessageResponse(
+        message=f"Recalculated risk scores for {count} students using rule-based risk engine.",
+        count=count,
+    )
 
 
 @router.get("/", response_model=list[RiskScoreOut])
 async def list_risk_scores(
     risk_level: str | None = Query(None, description="Filter by: low / medium / high"),
-    user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    """
-    Get all risk scores, optionally filtered by risk level.
-
-    TODO: Query DB with filters, support pagination.
-    """
+    query = db.query(RiskScore)
     if risk_level:
-        return [s for s in DUMMY_SCORES if s.risk_level == risk_level]
-    return DUMMY_SCORES
+        query = query.filter(RiskScore.risk_level == risk_level)
+    return query.order_by(RiskScore.calculated_at.desc()).all()
 
 
 @router.get("/{student_id}", response_model=list[RiskScoreOut])
 async def get_student_risk_scores(
     student_id: UUID,
-    user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    """
-    Get risk score history for a specific student (for trend charts).
-
-    TODO: Query DB filtered by student_id, ordered by calculated_at.
-    """
-    return DUMMY_SCORES[:1]
+    # Recalculate or query history
+    query = (
+        db.query(RiskScore)
+        .filter(RiskScore.student_id == student_id)
+        .order_by(RiskScore.calculated_at.desc())
+    )
+    results = query.all()
+    if not results:
+        try:
+            latest = calculate_risk(student_id, db)
+            return [latest]
+        except Exception:
+            return []
+    return results

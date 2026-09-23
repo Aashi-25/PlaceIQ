@@ -13,6 +13,12 @@ This file does three things:
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.auth import require_role
+from fastapi import Depends
+from app.routers import placement
+import app.models.placement
+import app.models.tables  # noqa: F401
+
 from app.routers import (
     auth_router,
     students,
@@ -22,12 +28,15 @@ from app.routers import (
     risk_scores,
     interventions,
     alerts,
+    validation,
 )
+
+# Schema updates are explicit: python -m app.migrate
 
 # ── App setup ─────────────────────────────────────────────
 app = FastAPI(
-    title="Sentinel API",
-    description="Student risk intelligence API — decision-support for identifying and supporting at-risk students.",
+    title="PlaceIQ API",
+    description="Placement Prediction & Readiness System",
     version="0.1.0",
 )
 
@@ -52,17 +61,14 @@ app.add_middleware(
 # Each router is defined in app/routers/ and handles a group of endpoints.
 # The prefix in each router file (e.g. "/students") becomes the URL path.
 app.include_router(auth_router.router)
-app.include_router(students.router)
-app.include_router(attendance.router)
-app.include_router(marks.router)
-app.include_router(fees.router)
-app.include_router(risk_scores.router)
-app.include_router(interventions.router)
-app.include_router(alerts.router)
+app.include_router(placement.router)
+# Legacy data remains available only to administrators; new clients use /api.
+for legacy in (students, attendance, marks, fees, risk_scores, interventions, alerts, validation):
+    app.include_router(legacy.router, dependencies=[Depends(require_role("ADMIN"))], include_in_schema=False)
 
 
 # ── Health check ──────────────────────────────────────────
 @app.get("/", tags=["Health"])
 async def root():
     """Quick health check — hit this to confirm the API is running."""
-    return {"status": "ok", "message": "Sentinel API is running"}
+    return {"status": "ok", "message": "PlaceIQ API is running"}
