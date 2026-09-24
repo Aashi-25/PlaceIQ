@@ -347,3 +347,17 @@ def verify_internship(
     db.refresh(internship)
     return _internship_dict(internship)
 
+
+@router.get("/model-info")
+def get_model_info():
+    """Return model provenance, validation metrics, and dataset diagnostics for TPC/Admin."""
+    from app.ml.predict import load_oa_artifacts
+    _, _, metadata = load_oa_artifacts()
+    if not metadata:
+        return {
+            "status": "UNAVAILABLE",
+            "message": "No trained OA model artifacts found.",
+        }
+    return metadata
+
+

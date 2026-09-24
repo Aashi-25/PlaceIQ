@@ -8,7 +8,7 @@ import asyncio
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.auth import require_role
@@ -173,7 +173,7 @@ def dashboard_endpoint(student=Depends(linked_student), db: Session = Depends(ge
 
     # Gate 2 Model-based OA Prediction, SHAP, and Constrained Counterfactuals
     oa_pred = predict_oa_readiness(db, student.id, target_track="PRODUCT")
-    if oa_pred.get("status") == "MODEL":
+    if oa_pred.get("status") in ("MODEL", "DEMO_MODEL"):
         oa_pred["explanation"] = explain_oa_prediction(db, student.id, target_track="PRODUCT")
         oa_pred["counterfactuals"] = generate_counterfactuals(db, student.id, target_track="PRODUCT").get("recommendations", [])
     base["oa_readiness"] = oa_pred
@@ -182,12 +182,17 @@ def dashboard_endpoint(student=Depends(linked_student), db: Session = Depends(ge
 
 
 @router.get("/oa-readiness")
-def oa_readiness(student=Depends(linked_student), db: Session = Depends(get_db)):
+def oa_readiness(
+    company_id: UUID | None = Query(None, description="Optional target company ID for company-specific criteria"),
+    target_track: str = Query("PRODUCT", description="Target track context (PRODUCT or SERVICE)"),
+    student=Depends(linked_student),
+    db: Session = Depends(get_db),
+):
     """Return real model-based OA clearance prediction, SHAP explanation, and counterfactuals."""
-    pred = predict_oa_readiness(db, student.id, target_track="PRODUCT")
-    if pred.get("status") == "MODEL":
-        pred["explanation"] = explain_oa_prediction(db, student.id, target_track="PRODUCT")
-        pred["counterfactuals"] = generate_counterfactuals(db, student.id, target_track="PRODUCT").get("recommendations", [])
+    pred = predict_oa_readiness(db, student.id, target_track=target_track, company_id=company_id)
+    if pred.get("status") in ("MODEL", "DEMO_MODEL"):
+        pred["explanation"] = explain_oa_prediction(db, student.id, target_track=target_track, company_id=company_id)
+        pred["counterfactuals"] = generate_counterfactuals(db, student.id, target_track=target_track, company_id=company_id).get("recommendations", [])
     return pred
 
 

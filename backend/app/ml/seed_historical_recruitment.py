@@ -208,6 +208,7 @@ def seed_historical_data(db: Session, num_students: int = 100) -> int:
                 appeared=appeared,
                 status=status,
                 raw_status=status,
+                source_type="SYNTHETIC_DEMO",
             )
             rounds_to_add.append(res)
             total_rounds_added += 1

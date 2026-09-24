@@ -43,7 +43,11 @@ export default function ReadinessCard({
           <p className="text-xs uppercase tracking-wider font-bold text-stone-500">{label}</p>
           {status === "MODEL" ? (
             <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-[9px] font-extrabold uppercase tracking-wider text-indigo-700 border border-indigo-200/80">
-              Model Estimate
+              Institutional Model
+            </span>
+          ) : status === "DEMO_MODEL" ? (
+            <span className="px-2 py-0.5 rounded-full bg-purple-50 text-[9px] font-extrabold uppercase tracking-wider text-purple-700 border border-purple-200/80">
+              Demo Model
             </span>
           ) : isPartial ? (
             <span className="px-2 py-0.5 rounded-full bg-amber-50 text-[9px] font-extrabold uppercase tracking-wider text-amber-700 border border-amber-200/80">
@@ -110,7 +114,7 @@ export default function ReadinessCard({
           onClick={onViewBreakdown}
           className="mt-3 text-xs font-bold text-emerald-700 hover:text-emerald-900 transition-colors text-left"
         >
-          {actionText || (status === "MODEL" ? "Why this estimate? →" : "View breakdown →")}
+          {actionText || (status === "MODEL" || status === "DEMO_MODEL" ? "Why this estimate? →" : "View breakdown →")}
         </button>
       )}
     </motion.div>

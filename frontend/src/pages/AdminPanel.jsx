@@ -29,7 +29,8 @@ export default function AdminPanel() {
   const companies = useResource("/api/companies", revision),
     profiles = useResource("/api/admin/profiles", revision),
     visits = useResource("/api/company-visits", revision),
-    audit = useResource("/api/admin/audit", revision);
+    audit = useResource("/api/admin/audit", revision),
+    modelInfo = useResource("/api/model-info", revision);
   async function changeRole(profile, role) {
     const studentId =
       role === "STUDENT"
@@ -256,11 +257,94 @@ export default function AdminPanel() {
           </p>
         ))}
       </Card>
-      <Card title="Model versions">
-        <p className="text-stone-500">
-          No placement model has been trained. Evaluation metrics and SHAP
-          explanations will appear with validated model artifacts.
-        </p>
+      <Card title="Gate 2 OA Model Provenance & Metrics">
+        <State loading={modelInfo.loading} error={modelInfo.error} />
+        {modelInfo.data?.status === "UNAVAILABLE" || !modelInfo.data?.model_name ? (
+          <p className="text-stone-500 text-sm">
+            No trained OA model artifacts found. Use <code>python -m app.ml.train_oa</code> to train.
+          </p>
+        ) : (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-stone-100">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-extrabold text-stone-900">{modelInfo.data.model_name}</span>
+                <span className="text-xs text-stone-400 font-mono">({modelInfo.data.model_version})</span>
+              </div>
+              {modelInfo.data.is_synthetic ? (
+                <span className="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-black tracking-wider uppercase border border-purple-300">
+                  DEMO / SYNTHETIC DATA
+                </span>
+              ) : (
+                <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black tracking-wider uppercase border border-emerald-300">
+                  VALIDATED INSTITUTIONAL MODEL
+                </span>
+              )}
+            </div>
+
+            <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+              <div className="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                <p className="text-stone-400 font-bold uppercase tracking-wider text-[10px]">Dataset Type</p>
+                <p className="text-stone-800 font-mono font-bold mt-1">{modelInfo.data.dataset_type}</p>
+                <p className="text-stone-400 text-[10px] truncate mt-0.5">{modelInfo.data.dataset_source}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                <p className="text-stone-400 font-bold uppercase tracking-wider text-[10px]">Training Population</p>
+                <p className="text-stone-800 font-mono font-bold mt-1">
+                  {modelInfo.data.training_rows} appearances ({modelInfo.data.unique_students} students)
+                </p>
+                <p className="text-stone-400 text-[10px] mt-0.5">
+                  Pos: {modelInfo.data.positive_count} | Neg: {modelInfo.data.negative_count}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                <p className="text-stone-400 font-bold uppercase tracking-wider text-[10px]">Validation Scheme</p>
+                <p className="text-stone-800 font-bold mt-1">GroupKFold CV on Train</p>
+                <p className="text-stone-400 text-[10px] mt-0.5">Untouched Test Split: {modelInfo.data.test_set_size} rows</p>
+              </div>
+              <div className="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                <p className="text-stone-400 font-bold uppercase tracking-wider text-[10px]">Training Date</p>
+                <p className="text-stone-800 font-bold mt-1">
+                  {modelInfo.data.training_date ? new Date(modelInfo.data.training_date).toLocaleDateString() : "Recent"}
+                </p>
+                <p className="text-stone-400 text-[10px] mt-0.5">{modelInfo.data.training_environment}</p>
+              </div>
+            </div>
+
+            {/* Test Split Evaluation Metrics */}
+            {modelInfo.data.metrics?.selected_model && (
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-wider text-stone-600 mb-2">
+                  Untouched Test Cohort Metrics
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5 text-center">
+                  {[
+                    ["Macro F1", modelInfo.data.metrics.selected_model.macro_f1],
+                    ["PR-AUC", modelInfo.data.metrics.selected_model.pr_auc],
+                    ["ROC-AUC", modelInfo.data.metrics.selected_model.roc_auc],
+                    ["Accuracy", modelInfo.data.metrics.selected_model.accuracy],
+                    ["Precision", modelInfo.data.metrics.selected_model.precision],
+                    ["Recall", modelInfo.data.metrics.selected_model.recall],
+                    ["Brier Score", modelInfo.data.metrics.selected_model.brier_score],
+                  ].map(([label, val]) => (
+                    <div key={label} className="p-2.5 rounded-xl bg-white border border-stone-200 shadow-2xs">
+                      <p className="text-[10px] text-stone-400 font-bold uppercase">{label}</p>
+                      <p className="text-base font-extrabold font-mono text-stone-800 mt-0.5">
+                        {val != null ? val : "N/A"}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {modelInfo.data.selection_rationale && (
+              <p className="text-xs text-stone-500 bg-stone-50 p-3 rounded-xl border border-stone-200 leading-relaxed">
+                <strong className="text-stone-700">Selection Rationale: </strong>
+                {modelInfo.data.selection_rationale}
+              </p>
+            )}
+          </div>
+        )}
       </Card>
     </div>
   );

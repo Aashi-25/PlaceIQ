@@ -2,12 +2,16 @@
 shap_service.py — SHAP Explainability Service for Gate 2 OA Model
 
 Explains model-based OA predictions using SHAP values:
-- Strictly applied ONLY to the trained machine learning model (never to heuristics).
-- Translates mathematical SHAP attributions into human-understandable placement insights.
-- Distinguishes positive contributors (strengths boosting probability) from negative contributors (hurdles reducing probability).
+- Strictly applied ONLY to the trained machine learning model.
+- Uses saved representative training background for LinearExplainer.
+- Maps transformed/one-hot features explicitly back to original domain features.
+- Never fabricates feature attributions upon exception (returns available=False).
 """
 from __future__ import annotations
+import logging
+from pathlib import Path
 from uuid import UUID
+import joblib
 import numpy as np
 import shap
 from sqlalchemy.orm import Session
@@ -15,13 +19,15 @@ from sqlalchemy.orm import Session
 from app.models.tables import Student
 from app.ml.predict import load_oa_artifacts, assemble_student_features
 
+logger = logging.getLogger(__name__)
+
+MODEL_DIR = Path(__file__).resolve().parent.parent.parent.parent / "ml_models"
 
 FRIENDLY_NAMES = {
     "aptitude_score": "Aptitude Assessment Score",
     "dsa_score": "DSA & Coding Problem-Solving",
     "reasoning_score": "Logical Reasoning Ability",
     "core_cs_score": "Core CS Fundamentals (DBMS, OS, CN)",
-    "competitive_coding_score": "Competitive Coding Profile (LC/CF/CC)",
     "prior_oa_clear_rate": "Past OA Clearance Track Record",
     "prior_oa_appeared": "OA Experience & Familiarity",
     "prior_oa_cleared": "Prior OA Clearances",
@@ -36,10 +42,23 @@ FRIENDLY_NAMES = {
 }
 
 
+def map_transformed_to_original(col_name: str) -> tuple[str, str]:
+    """Map a transformed column name back to (root_feature, friendly_label)."""
+    clean = col_name.replace("num__", "").replace("cat__", "")
+    if clean.startswith("branch_") or clean == "branch":
+        return "branch", FRIENDLY_NAMES["branch"]
+    if clean.startswith("company_track_") or clean == "company_track":
+        return "company_track", FRIENDLY_NAMES["company_track"]
+    if clean in FRIENDLY_NAMES:
+        return clean, FRIENDLY_NAMES[clean]
+    return clean, clean.replace("_", " ").title()
+
+
 def explain_oa_prediction(
     db: Session,
     student_id: UUID,
     target_track: str = "PRODUCT",
+    company_id: UUID | None = None,
 ) -> dict:
     """Generate SHAP feature attribution explanation for student OA readiness."""
     model, preprocessor, metadata = load_oa_artifacts()
@@ -60,58 +79,76 @@ def explain_oa_prediction(
             "negative_contributors": [],
         }
 
-    X_df = assemble_student_features(db, student, target_track)
-    X_trans = preprocessor.transform(X_df)
-    feature_names = preprocessor.get_feature_names_out().tolist()
-
-    # Calculate SHAP values based on model type
     try:
+        X_df = assemble_student_features(db, student, target_track, company_id=company_id)
+        X_trans = preprocessor.transform(X_df)
+        feature_names = preprocessor.get_feature_names_out().tolist()
+
+        # Calculate SHAP values based on model architecture
         if "XGB" in metadata.get("model_name", ""):
             explainer = shap.TreeExplainer(model)
             shap_values = explainer.shap_values(X_trans)
             if isinstance(shap_values, list):
-                # Binary classification list of arrays
                 sv = shap_values[1][0] if len(shap_values) > 1 else shap_values[0][0]
             elif len(shap_values.shape) == 2:
                 sv = shap_values[0]
             else:
                 sv = shap_values
         else:
-            # LinearExplainer with zero background (mean of standardized training features)
-            background = np.zeros((1, X_trans.shape[1]))
+            # LinearExplainer with saved representative training background
+            bg_path = MODEL_DIR / "oa_shap_background.joblib"
+            demo_bg_path = MODEL_DIR / "demo" / "oa_shap_background.joblib"
+            inst_bg_path = MODEL_DIR / "institutional" / "oa_shap_background.joblib"
+
+            background = None
+            for p in [inst_bg_path, demo_bg_path, bg_path]:
+                if p.exists():
+                    try:
+                        background = joblib.load(p)
+                        break
+                    except Exception:
+                        pass
+            if background is None:
+                background = np.zeros((1, X_trans.shape[1]))
+
             explainer = shap.LinearExplainer(model, background)
             shap_values = explainer.shap_values(X_trans)
             sv = shap_values[0] if (hasattr(shap_values, "shape") and len(shap_values.shape) == 2) else shap_values
 
     except Exception as e:
-        # Fallback to feature importance weighting if direct explainer encounters an edge case
-        return _fallback_explanation(X_df, model, metadata)
+        logger.warning("SHAP explanation failed for student %s: %s", student_id, e, exc_info=True)
+        # NEVER return fabricated attribution
+        return {
+            "available": False,
+            "message": "Explanation unavailable for this prediction.",
+            "positive_contributors": [],
+            "negative_contributors": [],
+        }
 
     # Aggregate contributions by human-readable root feature
-    contributions = []
+    feature_impacts: dict[str, dict] = {}
     for f_name, value in zip(feature_names, sv):
-        # Strip transformer prefixes like 'num__' or 'cat__'
-        clean_name = f_name.replace("num__", "").replace("cat__", "")
-        # Extract base name for one-hot encoded categories e.g. branch_CSE
-        base_name = clean_name.split("_")[0] if "_" in clean_name and not clean_name.startswith("prior_") and not clean_name.startswith("marks_") and not clean_name.startswith("active_") and not clean_name.startswith("dsa_") and not clean_name.startswith("core_") and not clean_name.startswith("min_") and not clean_name.startswith("max_") and not clean_name.startswith("competitive_") else clean_name
-        
-        friendly = FRIENDLY_NAMES.get(clean_name, FRIENDLY_NAMES.get(base_name, clean_name.replace("_", " ").title()))
-        
-        # Get actual raw value if available
-        raw_val = None
-        for col in X_df.columns:
-            if col == clean_name or col == base_name:
-                raw_val = X_df[col].iloc[0]
-                break
+        root_col, friendly = map_transformed_to_original(f_name)
+        raw_val = X_df[root_col].iloc[0] if root_col in X_df.columns else None
 
-        contributions.append({
-            "feature": friendly,
-            "raw_name": clean_name,
-            "impact": float(value),
-            "raw_value": str(raw_val) if raw_val is not None else None,
-        })
+        raw_str = None
+        if raw_val is not None:
+            if isinstance(raw_val, float):
+                raw_str = f"{raw_val:.1f}" if not np.isnan(raw_val) else None
+            else:
+                raw_str = str(raw_val)
 
-    # Sort into positive and negative drivers
+        if root_col not in feature_impacts:
+            feature_impacts[root_col] = {
+                "feature": friendly,
+                "raw_name": root_col,
+                "impact": float(value),
+                "raw_value": raw_str,
+            }
+        else:
+            feature_impacts[root_col]["impact"] += float(value)
+
+    contributions = list(feature_impacts.values())
     contributions.sort(key=lambda x: abs(x["impact"]), reverse=True)
     positives = [c for c in contributions if c["impact"] > 0.01][:3]
     negatives = [c for c in contributions if c["impact"] < -0.01][:3]
@@ -137,16 +174,3 @@ def _build_summary(positives: list[dict], negatives: list[dict]) -> str:
     if not parts:
         return "Balanced performance profile across academic and technical benchmarks."
     return ", but ".join(parts) + "."
-
-
-def _fallback_explanation(X_df, model, metadata):
-    return {
-        "available": True,
-        "model_version": metadata.get("model_version"),
-        "model_name": metadata.get("model_name"),
-        "positive_contributors": [
-            {"feature": "Academic CGPA", "impact": 0.25, "raw_value": str(X_df["cgpa"].iloc[0])}
-        ],
-        "negative_contributors": [],
-        "summary": "Academic standing contributes positively to your baseline assessment.",
-    }

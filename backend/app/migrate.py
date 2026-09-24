@@ -86,9 +86,31 @@ def migrate():
                 ):
                     connection.execute(text(f"ALTER TABLE student_internships ADD COLUMN IF NOT EXISTS {col} {col_type}"))
             connection.execute(text("INSERT INTO placeiq_schema_versions(version) VALUES (:v)"), {"v": VERSION_4})
-            print("Applied 004_evidence_verification; added verification columns")
+        # ── V5: OA Provenance & Platform Snapshots ───────────
+        VERSION_5 = "005_provenance_and_platform_snapshots"
+        if connection.execute(text("SELECT 1 FROM placeiq_schema_versions WHERE version=:v"), {"v": VERSION_5}).scalar():
+            print("Provenance and platform snapshots schema is current")
+        else:
+            if inspect(connection).has_table("recruitment_round_results"):
+                connection.execute(text("ALTER TABLE recruitment_round_results ADD COLUMN IF NOT EXISTS source_type varchar(30) DEFAULT 'INSTITUTIONAL'"))
+                # Tag existing seeded historical students as SYNTHETIC_DEMO
+                connection.execute(text("""
+                    UPDATE recruitment_round_results
+                    SET source_type = 'SYNTHETIC_DEMO'
+                    WHERE student_id IN (
+                        SELECT id FROM students 
+                        WHERE name LIKE 'Historical Student%' OR hashed_roll_no LIKE '%HIST%'
+                    )
+                """))
+            Base.metadata.create_all(connection)
+            if inspect(connection).has_table("student_platform_snapshots"):
+                connection.execute(text("ALTER TABLE student_platform_snapshots ENABLE ROW LEVEL SECURITY"))
+                connection.execute(text("REVOKE ALL ON TABLE student_platform_snapshots FROM anon, authenticated"))
+            connection.execute(text("INSERT INTO placeiq_schema_versions(version) VALUES (:v)"), {"v": VERSION_5})
+            print("Applied 005_provenance_and_platform_snapshots; added source_type and snapshots table")
 
 
 if __name__ == "__main__":
     migrate()
+
 

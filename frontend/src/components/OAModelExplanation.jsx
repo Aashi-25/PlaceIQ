@@ -24,35 +24,45 @@ export default function OAModelExplanation({ oaReadiness, onClose }) {
   const negatives = explanation?.negative_contributors || [];
   const recs = counterfactuals || [];
 
+  const isDemo = oaReadiness.status === "DEMO_MODEL" || oaReadiness.is_synthetic;
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="bg-white rounded-[28px] p-6 sm:p-8 border border-indigo-100 shadow-md space-y-6"
+      className={`bg-white rounded-[28px] p-6 sm:p-8 border ${isDemo ? "border-purple-200" : "border-indigo-100"} shadow-md space-y-6`}
     >
       {/* Header bar */}
       <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-stone-100">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 border border-indigo-200">
-              Gate 2 Machine Learning Prediction
-            </span>
+            {isDemo ? (
+              <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-[10px] font-extrabold uppercase tracking-wider text-purple-700 border border-purple-200">
+                Demo OA Readiness Model
+              </span>
+            ) : (
+              <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 border border-indigo-200">
+                Institutional OA Model
+              </span>
+            )}
             <span className="text-xs text-stone-400">
               {model_name || "Trained Classifier"} • {model_version || "v1"}
             </span>
           </div>
           <h3 className="text-xl font-extrabold text-stone-900 tracking-tight">
-            Next-Stage Online Assessment (OA) Clearance Estimate
+            {isDemo ? "Demo Online Assessment (OA) Clearance Estimate" : "Next-Stage Online Assessment (OA) Clearance Estimate"}
           </h3>
-          <p className="text-xs text-stone-500 mt-1">
-            Empirical probability of clearing initial technical/aptitude screening based on historical institutional recruitment outcomes.
+          <p className="text-xs text-stone-500 mt-1 max-w-2xl leading-relaxed">
+            {isDemo
+              ? "Trained on synthetic demonstration data. This estimate is not validated against institutional historical outcomes."
+              : "Model trained on institutional historical OA outcomes."}
           </p>
         </div>
 
         <div className="flex items-center gap-4">
           <div className="text-right">
             <div className="flex items-baseline justify-end gap-1.5">
-              <span className="text-3xl sm:text-4xl font-extrabold font-mono text-indigo-600">
+              <span className={`text-3xl sm:text-4xl font-extrabold font-mono ${isDemo ? "text-purple-600" : "text-indigo-600"}`}>
                 {displayScore}%
               </span>
             </div>
@@ -71,6 +81,17 @@ export default function OAModelExplanation({ oaReadiness, onClose }) {
           )}
         </div>
       </div>
+
+      {/* Demo Warning Banner */}
+      {isDemo && (
+        <div className="p-3.5 rounded-2xl bg-purple-50 border border-purple-200/80 text-xs text-purple-900 leading-relaxed flex items-start gap-2.5">
+          <span className="text-base">⚠️</span>
+          <div>
+            <strong className="font-extrabold">Synthetic Demo Model Notice: </strong>
+            This model was trained on synthetic seeded records for development and architectural verification. It must not be interpreted as a calibrated institutional predictive model.
+          </div>
+        </div>
+      )}
 
       {/* Summary Narrative */}
       {explanation?.summary && (
@@ -194,7 +215,9 @@ export default function OAModelExplanation({ oaReadiness, onClose }) {
       {/* Domain separation disclaimer */}
       <div className="p-3.5 rounded-xl bg-stone-100/80 border border-stone-200 text-[11px] text-stone-500 leading-relaxed">
         <strong>Important Clarification: </strong>
-        This estimate represents statistical probability of clearing initial Online Assessment (OA) rounds in institutional campus recruitment. It is not a prediction of interview outcomes, HR rounds, or final job offers.
+        {isDemo
+          ? "This demonstration estimate reflects model behavior trained on synthetic data. In institutional production, models are trained on verified campus recruitment records. The OA estimate assesses initial screening readiness and does not predict interview rounds or guarantee job offers."
+          : "This estimate represents empirical probability of clearing initial Online Assessment (OA) rounds based on historical institutional recruitment records. It is not a prediction of technical interviews, HR rounds, or final job offers."}
       </div>
     </motion.div>
   );

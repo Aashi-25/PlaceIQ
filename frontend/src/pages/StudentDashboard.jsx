@@ -39,13 +39,17 @@ export default function StudentDashboard() {
           detail="Share of configured opportunities confirmed eligible"
         />
         <ReadinessCard
-          label="OA Readiness"
+          label={data.oa_readiness?.status === "DEMO_MODEL" ? "Demo OA Readiness" : "OA Readiness"}
           score={data.oa_readiness?.score}
           confidence={data.oa_readiness?.confidence}
           status={data.oa_readiness?.status || (funnel?.oa_readiness?.status === "HEURISTIC" ? "HEURISTIC" : null)}
-          detail={data.oa_readiness?.message || funnel?.oa_readiness?.message}
-          actionText={data.oa_readiness?.status === "MODEL" ? "Why this estimate? →" : undefined}
-          onViewBreakdown={data.oa_readiness?.status === "MODEL" ? () => setBreakdownView("oa") : undefined}
+          detail={
+            data.oa_readiness?.status === "DEMO_MODEL"
+              ? "Synthetic demonstration model • Not institutionally validated"
+              : data.oa_readiness?.message || funnel?.oa_readiness?.message
+          }
+          actionText={data.oa_readiness?.status === "MODEL" || data.oa_readiness?.status === "DEMO_MODEL" ? "Why this estimate? →" : undefined}
+          onViewBreakdown={data.oa_readiness?.status === "MODEL" || data.oa_readiness?.status === "DEMO_MODEL" ? () => setBreakdownView("oa") : undefined}
         />
         <ReadinessCard
           label="Technical Readiness"

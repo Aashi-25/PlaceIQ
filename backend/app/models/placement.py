@@ -65,6 +65,7 @@ class RecruitmentRoundResult(Base):
     appeared = Column(Boolean, nullable=False)
     status = Column(String(20), nullable=False)
     raw_status = Column(String(100), nullable=False)
+    source_type = Column(String(30), nullable=False, default="INSTITUTIONAL")
     created_at = Column(DateTime, server_default=func.now())
     __table_args__ = (
         UniqueConstraint("student_id", "visit_id", "round_order"),
@@ -72,6 +73,7 @@ class RecruitmentRoundResult(Base):
         CheckConstraint("round_order > 0"),
         CheckConstraint("status IN ('CLEARED','NOT_CLEARED','ABSENT','PENDING')"),
         CheckConstraint("(status = 'ABSENT' AND appeared = false) OR (status <> 'ABSENT' AND appeared = true)"),
+        CheckConstraint("source_type IN ('INSTITUTIONAL','SYNTHETIC_DEMO')"),
     )
 
 
@@ -186,3 +188,16 @@ class StudentSkillAssessment(Base):
     assessment_source = Column(String(100))
     assessed_at = Column(DateTime)
     created_at = Column(DateTime, server_default=func.now())
+
+
+class StudentPlatformSnapshot(Base):
+    __tablename__ = "student_platform_snapshots"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    student_id = Column(UUID(as_uuid=True), ForeignKey("students.id"), nullable=False, index=True)
+    platform = Column(String(50), nullable=False)
+    captured_at = Column(DateTime, nullable=False)
+    normalized_score = Column(Float)
+    raw_snapshot = Column(JSON, default=dict)
+    sync_source = Column(String(50))
+    created_at = Column(DateTime, server_default=func.now())
+

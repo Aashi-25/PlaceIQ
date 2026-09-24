@@ -85,26 +85,38 @@ A core requirement of PlaceIQ is never confusing heuristic aggregate indicators 
 - Enforces strict 0–100 range validation and SHA-256 roll hash normalization.
 - Instantly updates student radar charts and readiness tracks.
 
-### 5. Gate 2 OA Machine Learning Pipeline
+### 5. Gate 2 OA Clearance Readiness ML Pipeline
 - Located in `backend/app/ml/`:
-  - `dataset.py`: Extracts historical recruitment records where `round_name == 'OA'` and `appeared == True`. Strictly excludes `ABSENT` and `PENDING`. Assembles pre-OA features (CGPA, branch, backlogs, assessments, dev profile, prior OA clearance rate) without temporal leakage.
-  - `preprocessing.py`: Reproducible `ColumnTransformer` with median imputation and standardization.
-  - `train_oa.py`: Evaluates baseline `LogisticRegression` against `XGBClassifier` using `GroupShuffleSplit` (grouped by student to prevent data contamination). Selects best model based on validation Macro F1 & ROC-AUC.
-  - `predict.py`: Real-time inference service with cached artifacts (`backend/ml_models/`).
-  - `evaluate.py`: Computes Precision, Recall, F1, Macro F1, ROC-AUC, Brier score, and Confusion Matrix.
+  - `dataset.py`: Extracts historical recruitment records where `round_name == 'OA'` and `appeared == True`. Strictly separates `INSTITUTIONAL` and `SYNTHETIC_DEMO` datasets. Assembles pre-OA features (CGPA, branch, backlogs, assessments, prior OA clearance rate) without temporal leakage.
+    - **Temporal Guard**: Assessments are filtered to `assessed_at <= visit_date`.
+    - **Live Profile Isolation**: Un-snapshot platform stats (LeetCode/CF) are excluded from historical supervised training.
+    - **Historical Company Criteria**: Prioritizes `CompanyVisit.criteria_snapshot` over current criteria.
+    - **No Domain Default Inventions**: Missing values are preserved as `NaN` for standardized median imputation.
+  - `preprocessing.py`: Reproducible `ColumnTransformer` with median numerical imputation and categorical one-hot encoding.
+  - `train_oa.py`:
+    - Model selection via **GroupKFold cross-validation** strictly within the training split (grouped by `student_id`).
+    - Evaluates class-imbalance weighting (`balanced` Logistic Regression and `scale_pos_weight` XGBoost).
+    - Single final evaluation on an untouched, grouped test split.
+    - Generates and persists representative training background (`oa_shap_background.joblib`).
+  - `predict.py`: Real-time inference service returning `DEMO_MODEL` for synthetic demo models, `MODEL` for validated institutional models, or `UNAVAILABLE` when unready.
+  - `evaluate.py`: Computes Precision, Recall, F1, Macro F1, ROC-AUC, **PR-AUC (Average Precision)**, Brier score, and Confusion Matrix.
+
+> [!IMPORTANT]
+> **Dataset Provenance & Non-Guarantee Policy:**
+> - The Gate 2 model predicts **initial Online Assessment (OA) clearance readiness**, NOT final placement, job offers, or selection guarantees.
+> - Models trained on `seed_historical_recruitment.py` are strictly marked `SYNTHETIC_DEMO` (`DEMO_MODEL`). Do not use synthetic seed data for institutional evaluation or final reported metrics.
 
 ### 6. Model Explainability with SHAP
 - Located in `backend/app/services/explainability/shap_service.py`.
-- Computes mathematical SHAP values from the trained model.
-- Converts raw features into human-friendly student insights:
-  - Top positive strengths (e.g. `+ Aptitude Assessment Score`, `+ DSA Problem-Solving`).
-  - Top negative hurdles (e.g. `- Active Backlogs`, `- Prior OA Clearance Track Record`).
-  - Plain-English institutional explanation summary.
+- Computes mathematical SHAP values from the trained model using saved training background.
+- Aggregates one-hot categories back to root domain features.
+- Never fabricates synthetic attributions if an exception occurs (returns `available: false`).
 
 ### 7. Constrained Actionable Counterfactual Engine
 - Located in `backend/app/services/counterfactual/counterfactual_engine.py`.
-- Enforces strict separation between **immutable** records (10th, 12th marks, engineering branch, past OA history) and **actionable** competencies (aptitude, reasoning, DSA, backlogs).
-- Simulates realistic, bounded improvements (e.g. Aptitude 64 → 75, Active Backlogs 1 → 0) and computes projected probability lift without guaranteeing job offers.
+- Enforces strict separation between **immutable** records (10th, 12th marks, branch, past OA history) and **actionable** competencies (aptitude, reasoning, DSA, backlogs).
+- Never invents baseline scores for missing assessments (requires diagnostic assessments before projecting improvements).
+- Bounds actionable simulated increments (+5, +10, +15 max) and computes projected probability delta without guaranteeing job offers.
 
 ---
 
@@ -141,9 +153,14 @@ pip install -r requirements.txt
 python -m app.migrate
 ```
 
-4. Train / refresh OA machine learning model:
+4. Train OA model:
+- **Production Institutional Mode** (default; requires >= 100 institutional round outcomes):
 ```powershell
-python -m app.ml.train_oa
+python -m app.ml.train_oa --mode institutional
+```
+- **Demo Mode** (for development, architecture testing, and viva demonstration):
+```powershell
+python -m app.ml.train_oa --mode demo
 ```
 
 5. Start backend development server:

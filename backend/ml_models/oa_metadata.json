@@ -1,15 +1,44 @@
 {
   "model_name": "LogisticRegression",
-  "model_version": "oa_v1_20260924",
-  "training_date": "2026-09-24T10:12:29.204901+00:00",
-  "training_rows": 335,
-  "train_set_size": 253,
-  "test_set_size": 82,
-  "unique_students": 120,
-  "positive_count": 92,
-  "negative_count": 243,
-  "positive_class_ratio": 0.2746,
-  "split_strategy": "GroupShuffleSplit(test_size=0.25, groups=student_id)",
+  "selected_configuration": "LogisticRegression_balanced",
+  "model_version": "oa_demo_v1_20260924",
+  "status": "DEMO_MODEL",
+  "dataset_type": "SYNTHETIC_DEMO",
+  "dataset_source": "seed_historical_recruitment.py",
+  "is_synthetic": true,
+  "training_environment": "PlaceIQ ML Gateway",
+  "training_date": "2026-09-24T11:26:11.414426+00:00",
+  "training_rows": 24,
+  "train_set_size": 18,
+  "test_set_size": 6,
+  "unique_students": 8,
+  "positive_count": 12,
+  "negative_count": 12,
+  "positive_class_ratio": 0.5,
+  "split_strategy": "GroupShuffleSplit(test_size=0.20, groups=student_id)",
+  "validation_strategy": "GroupKFold(n_splits=2) on train split only",
+  "cross_validation_results": {
+    "LogisticRegression_standard": {
+      "mean_macro_f1": 0.7749,
+      "mean_pr_auc": 1.0,
+      "combined_selection_score": 0.8649
+    },
+    "LogisticRegression_balanced": {
+      "mean_macro_f1": 0.8334,
+      "mean_pr_auc": 1.0,
+      "combined_selection_score": 0.9
+    },
+    "XGBoost_standard": {
+      "mean_macro_f1": 0.25,
+      "mean_pr_auc": 0.5,
+      "combined_selection_score": 0.35
+    },
+    "XGBoost_scaled": {
+      "mean_macro_f1": 0.25,
+      "mean_pr_auc": 0.5,
+      "combined_selection_score": 0.35
+    }
+  },
   "feature_names": [
     "cgpa",
     "marks_10",
@@ -19,79 +48,52 @@
     "reasoning_score",
     "dsa_score",
     "core_cs_score",
-    "competitive_coding_score",
     "prior_oa_appeared",
     "prior_oa_cleared",
     "prior_oa_clear_rate",
     "min_cgpa",
     "max_active_backlogs",
     "branch_CSE",
-    "branch_ECE",
     "branch_IT",
-    "branch_MECH",
     "company_track_PRODUCT",
     "company_track_SERVICE"
   ],
   "metrics": {
     "selected_model": {
-      "accuracy": 0.8049,
-      "precision": 0.6111,
-      "recall": 0.55,
-      "f1": 0.5789,
-      "macro_f1": 0.726,
-      "roc_auc": 0.8395,
-      "brier_score": 0.1349,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "macro_f1": 1.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "brier_score": 0.0489,
       "confusion_matrix": [
         [
-          55,
-          7
+          3,
+          0
         ],
         [
-          9,
-          11
+          0,
+          3
         ]
       ]
     },
-    "logistic_regression": {
-      "accuracy": 0.8049,
-      "precision": 0.6111,
-      "recall": 0.55,
-      "f1": 0.5789,
-      "macro_f1": 0.726,
-      "roc_auc": 0.8395,
-      "brier_score": 0.1349,
-      "confusion_matrix": [
-        [
-          55,
-          7
-        ],
-        [
-          9,
-          11
-        ]
-      ]
-    },
-    "xgboost": {
-      "accuracy": 0.8049,
-      "precision": 0.6429,
-      "recall": 0.45,
-      "f1": 0.5294,
-      "macro_f1": 0.7032,
-      "roc_auc": 0.8266,
-      "brier_score": 0.1399,
-      "confusion_matrix": [
-        [
-          57,
-          5
-        ],
-        [
-          11,
-          9
-        ]
-      ]
+    "cv_validation": {
+      "mean_macro_f1": 0.8334,
+      "mean_pr_auc": 1.0,
+      "combined_selection_score": 0.9
     }
   },
-  "selection_rationale": "Logistic Regression achieved better generalization/calibration (Macro F1=0.726, ROC-AUC=0.8395) vs XGBoost (Macro F1=0.7032, ROC-AUC=0.8266) on the student cohort split.",
+  "diagnostics": {
+    "rows_total": 24,
+    "rows_institutional": 0,
+    "rows_synthetic": 24,
+    "rows_with_pre_event_assessment": 24,
+    "rows_with_historical_criteria": 24
+  },
+  "selection_rationale": "Selected LogisticRegression_balanced via 2-fold GroupKFold cross-validation within training split (CV Macro F1=0.8334, CV PR-AUC=1.0). Untouched test evaluation: Macro F1=1.0, ROC-AUC=1.0, PR-AUC=1.0, Brier=0.0489.",
   "threshold": 0.5,
-  "dataset_version": "institutional_recruitment_v1"
+  "dataset_version": "synthetic_recruitment_v1",
+  "probability_semantic": "Estimated OA clearance probability (empirical classifier output, uncalibrated)"
 }
