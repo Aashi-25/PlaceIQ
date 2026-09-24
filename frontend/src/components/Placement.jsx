@@ -58,7 +58,11 @@ export function PageTitle({ title, subtitle }) {
       <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight mt-4">
         {title}
       </h1>
-      {subtitle && <p className="text-stone-500 mt-3 max-w-3xl">{subtitle}</p>}
+      {subtitle && (
+        <p className="text-stone-500 mt-3 max-w-3xl whitespace-pre-line leading-relaxed">
+          {subtitle}
+        </p>
+      )}
     </div>
   );
 }
@@ -88,17 +92,33 @@ export function State({ loading, error }) {
     );
   return null;
 }
-export function Metric({ label, value, detail }) {
+export function Metric({ label, value, detail, className = "" }) {
+  const isText = typeof value === "string" && (value.length > 5 || isNaN(parseInt(value[0])));
   return (
-    <Card>
-      <p className="text-xs uppercase tracking-wider font-bold text-stone-500">
-        {label}
-      </p>
-      <p className="text-4xl font-extrabold text-emerald-700 mt-3 font-mono">
-        {value ?? "Unavailable"}
-      </p>
-      {detail && <p className="text-xs text-stone-500 mt-3">{detail}</p>}
-    </Card>
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      className={`bg-white rounded-[28px] p-6 border border-stone-200 shadow-sm flex flex-col justify-between h-full ${className}`}
+    >
+      <div>
+        <p className="text-xs uppercase tracking-wider font-bold text-stone-500">
+          {label}
+        </p>
+        <div className="h-5 mt-1" />
+        <div className="mt-3">
+          {isText ? (
+            <p className="text-base font-bold text-stone-400 mt-1">
+              {value}
+            </p>
+          ) : (
+            <p className="text-4xl font-extrabold text-emerald-600 font-mono">
+              {value ?? "Unavailable"}
+            </p>
+          )}
+        </div>
+        {detail && <p className="text-xs text-stone-500 mt-2 leading-relaxed">{detail}</p>}
+      </div>
+    </motion.div>
   );
 }
 export function EligibilityTable({ companies }) {

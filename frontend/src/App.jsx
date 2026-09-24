@@ -2,7 +2,7 @@
  * App.jsx — React Router v6 route definitions & Lenis smooth scrolling
  */
 import { useEffect } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import Lenis from "lenis";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import Layout from "./components/Layout";
@@ -14,6 +14,10 @@ import UploadData from "./pages/UploadData";
 import Interventions from "./pages/Interventions";
 import AdminPanel from "./pages/AdminPanel";
 import Companies from "./pages/Companies";
+import StudentDashboard from "./pages/StudentDashboard";
+import StudentEligibility from "./pages/StudentEligibility";
+import StudentProfile from "./pages/StudentProfile";
+import StudentActions from "./pages/StudentActions";
 
 export default function App() {
   // Initialize Lenis smooth momentum scrolling
@@ -44,6 +48,15 @@ export default function App() {
       {/* Authenticated routes with role checks */}
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
+          {/* Student routes */}
+          <Route path="/student" element={<Navigate to="/student/dashboard" replace />} />
+          <Route path="/student/dashboard" element={<StudentDashboard />} />
+          <Route path="/student/eligibility" element={<StudentEligibility />} />
+          <Route path="/student/companies" element={<StudentEligibility />} />
+          <Route path="/student/profile" element={<StudentProfile />} />
+          <Route path="/student/actions" element={<StudentActions />} />
+
+          {/* Staff / Coordinator routes */}
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/students/:id" element={<StudentDetail />} />
           <Route path="/upload" element={<UploadData />} />
@@ -52,6 +65,9 @@ export default function App() {
           <Route path="/admin" element={<AdminPanel />} />
         </Route>
       </Route>
+
+      {/* Catch-all fallback */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

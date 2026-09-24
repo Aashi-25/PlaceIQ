@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth import require_role
 from fastapi import Depends
-from app.routers import placement
+from app.routers import placement, student
 import app.models.placement
 import app.models.tables  # noqa: F401
 
@@ -31,7 +31,7 @@ from app.routers import (
     validation,
 )
 
-# Schema updates are explicit: python -m app.migrate
+# Schema updates are explicit: python -m app.migrate.
 
 # ── App setup ─────────────────────────────────────────────
 app = FastAPI(
@@ -62,6 +62,7 @@ app.add_middleware(
 # The prefix in each router file (e.g. "/students") becomes the URL path.
 app.include_router(auth_router.router)
 app.include_router(placement.router)
+app.include_router(student.router)
 # Legacy data remains available only to administrators; new clients use /api.
 for legacy in (students, attendance, marks, fees, risk_scores, interventions, alerts, validation):
     app.include_router(legacy.router, dependencies=[Depends(require_role("ADMIN"))], include_in_schema=False)

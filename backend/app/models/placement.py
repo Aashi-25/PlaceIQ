@@ -82,3 +82,99 @@ class ImportRun(Base):
     data_type = Column(String(40), nullable=False)
     report = Column(JSON, nullable=False)
     created_at = Column(DateTime, server_default=func.now())
+
+
+class StudentDeveloperProfile(Base):
+    __tablename__ = "student_developer_profiles"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    student_id = Column(UUID(as_uuid=True), ForeignKey("students.id"), unique=True, nullable=False)
+    # LeetCode
+    leetcode_username = Column(String(100))
+    leetcode_total_solved = Column(Integer)
+    leetcode_easy = Column(Integer)
+    leetcode_medium = Column(Integer)
+    leetcode_hard = Column(Integer)
+    leetcode_contest_rating = Column(Float)
+    leetcode_contests = Column(Integer)
+    # Codeforces
+    codeforces_handle = Column(String(100))
+    codeforces_rating = Column(Integer)
+    codeforces_max_rating = Column(Integer)
+    codeforces_rank = Column(String(50))
+    codeforces_max_rank = Column(String(50))
+    codeforces_contests = Column(Integer)
+    codeforces_solved_count = Column(Integer)
+    # CodeChef
+    codechef_username = Column(String(100))
+    codechef_rating = Column(Integer)
+    codechef_highest_rating = Column(Integer)
+    codechef_stars = Column(String(10))
+    codechef_contests = Column(Integer)
+    # GitHub
+    github_username = Column(String(100))
+    github_public_repos = Column(Integer)
+    github_followers = Column(Integer)
+    github_contributions_signal = Column(Float)
+    # Portfolio
+    portfolio_url = Column(String(500))
+    # Snapshots & cache status
+    sync_status = Column(JSON, default=dict)
+    raw_snapshot = Column(JSON, default=dict)
+    # Timestamps
+    last_synced_at = Column(DateTime)
+    created_at = Column(DateTime, server_default=func.now())
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
+
+
+class StudentProject(Base):
+    __tablename__ = "student_projects"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    student_id = Column(UUID(as_uuid=True), ForeignKey("students.id"), nullable=False, index=True)
+    title = Column(String(300), nullable=False)
+    description = Column(String(5000))
+    github_url = Column(String(500))
+    live_url = Column(String(500))
+    tech_stack = Column(JSON, nullable=False, default=list)
+    project_type = Column(String(30), nullable=False, default="OTHER")
+    complexity_score = Column(Float)
+    verified = Column(Boolean, nullable=False, default=False)
+    verification_source = Column(String(50))
+    created_at = Column(DateTime, server_default=func.now())
+    __table_args__ = (
+        CheckConstraint("project_type IN ('FULL_STACK','BACKEND','FRONTEND','ML','AI','MOBILE','SYSTEMS','OTHER')"),
+    )
+
+
+class StudentInternship(Base):
+    __tablename__ = "student_internships"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    student_id = Column(UUID(as_uuid=True), ForeignKey("students.id"), nullable=False, index=True)
+    company_name = Column(String(300), nullable=False)
+    role = Column(String(300), nullable=False)
+    start_date = Column(Date)
+    end_date = Column(Date)
+    duration_months = Column(Float)
+    description = Column(String(5000))
+    tech_stack = Column(JSON, nullable=False, default=list)
+    verification_status = Column(String(20), nullable=False, default="UNVERIFIED")
+    created_at = Column(DateTime, server_default=func.now())
+    __table_args__ = (
+        CheckConstraint("verification_status IN ('UNVERIFIED','VERIFIED','REJECTED')"),
+    )
+
+
+class StudentSkillAssessment(Base):
+    __tablename__ = "student_skill_assessments"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    student_id = Column(UUID(as_uuid=True), ForeignKey("students.id"), nullable=False, index=True)
+    dsa_score = Column(Float)
+    dbms_score = Column(Float)
+    os_score = Column(Float)
+    cn_score = Column(Float)
+    oop_score = Column(Float)
+    system_design_score = Column(Float)
+    aptitude_score = Column(Float)
+    reasoning_score = Column(Float)
+    assessment_source = Column(String(100))
+    assessed_at = Column(DateTime)
+    created_at = Column(DateTime, server_default=func.now())

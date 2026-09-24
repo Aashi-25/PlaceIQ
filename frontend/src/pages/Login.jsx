@@ -65,7 +65,7 @@ export default function Login() {
             Sign In to PlaceIQ
           </h1>
           <p className="text-stone-500 font-semibold text-xs uppercase tracking-wider mt-2">
-            Placement Prediction & Readiness System
+            For Students, TPC Coordinators, Mentors and Admins
           </p>
         </div>
 
@@ -78,14 +78,14 @@ export default function Login() {
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-2">
-              Faculty / Mentor Email
+              College Email / Account Email
             </label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              placeholder="e.g. mentor@college.edu"
+              placeholder="e.g. name@college.edu"
               className="w-full px-5 py-3.5 rounded-2xl bg-[#FAF6F0] border border-stone-200 text-stone-900 text-xs font-bold outline-none focus:border-emerald-500 transition-colors"
             />
           </div>
