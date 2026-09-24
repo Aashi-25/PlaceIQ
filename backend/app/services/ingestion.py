@@ -5,12 +5,16 @@ import io
 import json
 import re
 import unicodedata
-from datetime import datetime
+from datetime import datetime, timezone
 import pandas as pd
 from pydantic import ValidationError
 from app.models.tables import Student
-from app.models.placement import Company, CompanyCriteria, CompanyVisit, RecruitmentRoundResult
-from app.schemas.placement import StudentMaster, CriteriaInput, VisitInput, RoundInput
+from app.models.placement import (
+    Company, CompanyCriteria, CompanyVisit, RecruitmentRoundResult, StudentSkillAssessment,
+)
+from app.schemas.placement import (
+    StudentMaster, CriteriaInput, VisitInput, RoundInput, SkillAssessmentInput,
+)
 
 ALIASES = {
     "roll_number": "roll_no", "roll": "roll_no", "enrollment_no": "roll_no", "enrollment_number": "roll_no", "student_id": "roll_no",
@@ -18,9 +22,20 @@ ALIASES = {
     "12th_percentage": "marks_12", "12th": "marks_12", "backlogs": "active_backlogs",
     "company": "company_name", "role": "role_name", "track": "company_track", "oa_status": "status",
     "result": "status", "round": "round_name", "order": "round_order", "date": "visit_date",
+    "dsa": "dsa_score", "dbms": "dbms_score", "os": "os_score", "cn": "cn_score",
+    "computer_networks": "cn_score", "networks": "cn_score", "oop": "oop_score", "oops": "oop_score",
+    "system_design": "system_design_score", "aptitude": "aptitude_score", "reasoning": "reasoning_score",
+    "source": "assessment_source",
 }
-SCHEMAS = {"students": StudentMaster, "company-criteria": CriteriaInput,
-           "company-visits": VisitInput, "oa-results": RoundInput, "recruitment-rounds": RoundInput}
+SCHEMAS = {
+    "students": StudentMaster,
+    "company-criteria": CriteriaInput,
+    "company-visits": VisitInput,
+    "oa-results": RoundInput,
+    "recruitment-rounds": RoundInput,
+    "skill-assessments": SkillAssessmentInput,
+    "mock-assessments": SkillAssessmentInput,
+}
 
 
 def normalize(value):
@@ -35,8 +50,10 @@ def company_key(name, role):
     return normalize(name) + "|" + normalize(role)
 
 
-def header(value):
+def header(value, kind=None):
     key = re.sub(r"[^a-z0-9]+", "_", str(value).strip().lower()).strip("_")
+    if kind in {"skill-assessments", "mock-assessments"} and key in {"date", "assessment_date", "test_date"}:
+        return "assessed_at"
     return ALIASES.get(key, key)
 
 
@@ -69,12 +86,12 @@ def parse_file(contents, filename, kind, sheet=None):
     else:
         raise ValueError("Use a CSV, XLSX or XLS file")
     expected = set(SCHEMAS[kind].model_fields)
-    scores = [(len({header(v) for v in frame.iloc[i]} & expected), i) for i in range(min(20, len(frame)))]
+    scores = [(len({header(v, kind) for v in frame.iloc[i]} & expected), i) for i in range(min(20, len(frame)))]
     if not scores or max(scores)[0] < 2:
         raise ValueError("Could not confidently detect a header in the first 20 rows")
     best = max(score for score, _ in scores)
     index = next(i for score, i in scores if score == best)
-    columns = [header(v) for v in frame.iloc[index]]
+    columns = [header(v, kind) for v in frame.iloc[index]]
     relevant = [v for v in columns if v in expected]
     if len(set(relevant)) != len(relevant):
         raise ValueError("Multiple columns map to the same field; rename ambiguous headers")
@@ -132,6 +149,14 @@ def ingest(db, kind, rows, warnings):
                 identity = company_key(parsed.company_name, parsed.role_name)
             elif kind == "company-visits":
                 identity = (company_key(parsed.company_name, parsed.role_name), parsed.visit_date)
+            elif kind in {"skill-assessments", "mock-assessments"}:
+                identity = (hash_roll(parsed.roll_no), parsed.assessment_source, str(parsed.assessed_at))
+                score_fields = [
+                    parsed.dsa_score, parsed.dbms_score, parsed.os_score, parsed.cn_score,
+                    parsed.oop_score, parsed.system_design_score, parsed.aptitude_score, parsed.reasoning_score,
+                ]
+                if all(s is None for s in score_fields):
+                    raise ValueError("At least one score must be provided (0-100)")
             else:
                 identity = (hash_roll(parsed.roll_no), company_key(parsed.company_name, parsed.role_name), parsed.visit_date, parsed.round_order)
                 if (parsed.status == "ABSENT") == parsed.appeared:
@@ -169,6 +194,28 @@ def ingest(db, kind, rows, warnings):
                 if criteria is None:
                     raise ValueError("Company criteria missing")
                 db.add(CompanyVisit(company_id=company.id, visit_date=parsed.visit_date, academic_year=parsed.academic_year, criteria_snapshot=criteria_dict(criteria)))
+            elif kind in {"skill-assessments", "mock-assessments"}:
+                student = db.query(Student).filter_by(hashed_roll_no=hash_roll(parsed.roll_no)).first()
+                if student is None:
+                    raise ValueError("Unknown student; import student master first")
+                assessed_datetime = (
+                    datetime.combine(parsed.assessed_at, datetime.min.time(), tzinfo=timezone.utc)
+                    if parsed.assessed_at else datetime.now(timezone.utc)
+                )
+                assessment = StudentSkillAssessment(
+                    student_id=student.id,
+                    dsa_score=parsed.dsa_score,
+                    dbms_score=parsed.dbms_score,
+                    os_score=parsed.os_score,
+                    cn_score=parsed.cn_score,
+                    oop_score=parsed.oop_score,
+                    system_design_score=parsed.system_design_score,
+                    aptitude_score=parsed.aptitude_score,
+                    reasoning_score=parsed.reasoning_score,
+                    assessment_source=parsed.assessment_source,
+                    assessed_at=assessed_datetime,
+                )
+                db.add(assessment)
             else:
                 student = db.query(Student).filter_by(hashed_roll_no=hash_roll(parsed.roll_no)).first()
                 if student is None:

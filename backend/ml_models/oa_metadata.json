@@ -1,0 +1,97 @@
+{
+  "model_name": "LogisticRegression",
+  "model_version": "oa_v1_20260924",
+  "training_date": "2026-09-24T10:12:29.204901+00:00",
+  "training_rows": 335,
+  "train_set_size": 253,
+  "test_set_size": 82,
+  "unique_students": 120,
+  "positive_count": 92,
+  "negative_count": 243,
+  "positive_class_ratio": 0.2746,
+  "split_strategy": "GroupShuffleSplit(test_size=0.25, groups=student_id)",
+  "feature_names": [
+    "cgpa",
+    "marks_10",
+    "marks_12",
+    "active_backlogs",
+    "aptitude_score",
+    "reasoning_score",
+    "dsa_score",
+    "core_cs_score",
+    "competitive_coding_score",
+    "prior_oa_appeared",
+    "prior_oa_cleared",
+    "prior_oa_clear_rate",
+    "min_cgpa",
+    "max_active_backlogs",
+    "branch_CSE",
+    "branch_ECE",
+    "branch_IT",
+    "branch_MECH",
+    "company_track_PRODUCT",
+    "company_track_SERVICE"
+  ],
+  "metrics": {
+    "selected_model": {
+      "accuracy": 0.8049,
+      "precision": 0.6111,
+      "recall": 0.55,
+      "f1": 0.5789,
+      "macro_f1": 0.726,
+      "roc_auc": 0.8395,
+      "brier_score": 0.1349,
+      "confusion_matrix": [
+        [
+          55,
+          7
+        ],
+        [
+          9,
+          11
+        ]
+      ]
+    },
+    "logistic_regression": {
+      "accuracy": 0.8049,
+      "precision": 0.6111,
+      "recall": 0.55,
+      "f1": 0.5789,
+      "macro_f1": 0.726,
+      "roc_auc": 0.8395,
+      "brier_score": 0.1349,
+      "confusion_matrix": [
+        [
+          55,
+          7
+        ],
+        [
+          9,
+          11
+        ]
+      ]
+    },
+    "xgboost": {
+      "accuracy": 0.8049,
+      "precision": 0.6429,
+      "recall": 0.45,
+      "f1": 0.5294,
+      "macro_f1": 0.7032,
+      "roc_auc": 0.8266,
+      "brier_score": 0.1399,
+      "confusion_matrix": [
+        [
+          57,
+          5
+        ],
+        [
+          11,
+          9
+        ]
+      ]
+    }
+  },
+  "selection_rationale": "Logistic Regression achieved better generalization/calibration (Macro F1=0.726, ROC-AUC=0.8395) vs XGBoost (Macro F1=0.7032, ROC-AUC=0.8266) on the student cohort split.",
+  "threshold": 0.5,
+  "dataset_version": "institutional_recruitment_v1"
+}

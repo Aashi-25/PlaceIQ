@@ -10,14 +10,13 @@ present them as empirically validated model coefficients.
 """
 
 # ── Service Track Weights ─────────────────────────────────
-# Service readiness considers eligibility, academic consistency, aptitude.
+# Service readiness evaluates skill & diagnostic performance, NOT deterministic policy.
+# Campus eligibility is maintained separately and never double-counted here.
 SERVICE_WEIGHTS = {
-    "campus_eligibility": 0.30,   # Deterministic eligibility percentage
-    "cgpa": 0.20,                 # Academic standing
-    "backlogs": 0.15,             # Active backlog penalty
-    "aptitude": 0.15,             # Aptitude/reasoning score
-    "basic_coding": 0.10,         # Basic coding ability (OA history)
-    "academic_consistency": 0.10, # 10th/12th marks consistency
+    "aptitude_reasoning": 0.35,   # Institutional aptitude & logical reasoning scores
+    "basic_coding_oa": 0.30,      # Core problem solving & recruitment OA clearance history
+    "core_cs_basics": 0.20,       # Core CS fundamentals (DSA, DBMS, OS)
+    "academic_foundation": 0.15,  # Moderate academic standing (CGPA baseline)
 }
 
 # ── Product Track Weights ─────────────────────────────────
@@ -48,6 +47,9 @@ CONFIDENCE_THRESHOLDS = {
     "MEDIUM": 2,  # 2-3 components have data
     "LOW": 0,     # 0-1 components have data
 }
+
+# Coverage threshold: below 30% available weight, the aggregate is labeled PARTIAL
+MIN_EVIDENCE_COVERAGE_THRESHOLD = 30.0
 
 # ── Component caps ────────────────────────────────────────
 # Prevents any single component from dominating

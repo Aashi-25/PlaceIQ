@@ -19,14 +19,14 @@ export default function RadarSkillChart({
 }) {
   const [hoveredAxis, setHoveredAxis] = useState(null);
 
-  // Default axes if skills array is empty
+  // Default axes if skills array is empty or lacks items
   const defaultAxes = [
-    { axis: "Competitive Coding", score: 0, fullMark: 100, source: "LeetCode / Codeforces / CodeChef" },
-    { axis: "Core CS", score: 0, fullMark: 100, source: "DSA, DBMS, OS, Networks, OOP" },
-    { axis: "Project Depth", score: 0, fullMark: 100, source: "Full-stack apps & deployments" },
-    { axis: "Git & Repos", score: 0, fullMark: 100, source: "GitHub activity & diversity" },
-    { axis: "OA & Aptitude", score: 0, fullMark: 100, source: "Recruitment OA clearance rate" },
-    { axis: "Academics", score: 0, fullMark: 100, source: "CGPA & institutional marks" },
+    { axis: "DSA / Competitive Coding", score: null, available: false, label: "Not assessed", fullMark: 100, source: "LeetCode / Codeforces / CodeChef" },
+    { axis: "CS Fundamentals", score: null, available: false, label: "Not assessed", fullMark: 100, source: "Institutional skill assessments (DSA, DBMS, OS, Networks, OOP)" },
+    { axis: "Project Depth", score: null, available: false, label: "Not assessed", fullMark: 100, source: "Full-stack apps, architecture & deployments" },
+    { axis: "Engineering Evidence", score: null, available: false, label: "Not assessed", fullMark: 100, source: "GitHub repositories, languages & verified activity" },
+    { axis: "Assessment Performance", score: null, available: false, label: "Not assessed", fullMark: 100, source: "Recruitment OA clearance & mock assessments" },
+    { axis: "Academic Foundation", score: null, available: false, label: "Not assessed", fullMark: 100, source: "CGPA & institutional academic benchmarks" },
   ];
 
   const axes = skills.length >= 3 ? skills : defaultAxes;
@@ -41,7 +41,6 @@ export default function RadarSkillChart({
 
   // Helper to compute (x, y) for a given axis index and normalized value (0.0 to 1.0)
   const getPoint = (index, value = 1.0) => {
-    // Start from top (-PI/2) and rotate clockwise
     const angle = -Math.PI / 2 + (index * 2 * Math.PI) / numAxes;
     const r = maxR * Math.max(0.05, Math.min(1.0, value));
     return {
@@ -62,7 +61,7 @@ export default function RadarSkillChart({
     };
   };
 
-  // Generate SVG polygon points string for a given level
+  // Generate SVG polygon points string for a given concentric level
   const getGridPolygonPoints = (level) => {
     return Array.from({ length: numAxes })
       .map((_, i) => {
@@ -72,20 +71,37 @@ export default function RadarSkillChart({
       .join(" ");
   };
 
-  // Student skill data polygon points
-  const dataPolygonPoints = axes
-    .map((axis, i) => {
-      const normalized = (axis.score || 0) / (axis.fullMark || 100);
-      const { x, y } = getPoint(i, normalized);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
+  // Available axes strictly filtering out unassessed / missing data (score != null & available !== false)
+  const availableAxes = axes.filter((a) => a.available !== false && a.score != null);
 
-  // Summary computations
-  const scores = axes.map((a) => a.score || 0);
-  const avgScore = Math.round(scores.reduce((a, b) => a + b, 0) / (scores.length || 1));
-  const topSkill = [...axes].sort((a, b) => (b.score || 0) - (a.score || 0))[0];
-  const growthArea = [...axes].sort((a, b) => (a.score || 0) - (b.score || 0))[0];
+  // Student skill data polygon points:
+  // Missing data is NOT plotted as 0. If at least 3 axes are assessed, connect only assessed points.
+  const dataPolygonPoints =
+    availableAxes.length >= 3
+      ? availableAxes
+          .map((axis) => {
+            const i = axes.findIndex((a) => a.axis === axis.axis);
+            const normalized = (axis.score || 0) / (axis.fullMark || 100);
+            const { x, y } = getPoint(i, normalized);
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
+          })
+          .join(" ")
+      : null;
+
+  // Summary computations only from verified/assessed dimensions
+  const availableScores = availableAxes.map((a) => a.score);
+  const avgScore =
+    availableScores.length > 0
+      ? Math.round(availableScores.reduce((a, b) => a + b, 0) / availableScores.length)
+      : null;
+  const topSkill =
+    availableAxes.length > 0
+      ? [...availableAxes].sort((a, b) => (b.score || 0) - (a.score || 0))[0]
+      : null;
+  const growthArea =
+    availableAxes.length > 0
+      ? [...availableAxes].sort((a, b) => (a.score || 0) - (b.score || 0))[0]
+      : null;
 
   return (
     <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-xs space-y-6">
@@ -104,15 +120,24 @@ export default function RadarSkillChart({
           <p className="text-xs text-stone-500 mt-1 max-w-xl">{subtitle}</p>
         </div>
 
-        {/* Global Average Pill */}
+        {/* Global Average Pill & Evidence Count */}
         <div className="flex items-center gap-3 bg-[#FAF6F0] px-4 py-2 rounded-2xl border border-stone-200/80 self-start sm:self-auto">
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">
-              Readiness Balance
+              Assessed Balance
             </p>
             <p className="text-lg font-mono font-black text-stone-900 leading-tight">
-              {avgScore}
-              <span className="text-xs text-stone-400 font-normal"> / 100</span>
+              {avgScore != null ? (
+                <>
+                  {avgScore}
+                  <span className="text-xs text-stone-400 font-normal"> / 100</span>
+                </>
+              ) : (
+                <span className="text-sm text-stone-400 font-semibold">Awaiting Data</span>
+              )}
+            </p>
+            <p className="text-[9px] text-stone-400 font-medium">
+              {availableAxes.length} of {numAxes} dimensions assessed
             </p>
           </div>
         </div>
@@ -151,7 +176,7 @@ export default function RadarSkillChart({
               />
             ))}
 
-            {/* Level percentage markers along the top axis */}
+            {/* Level percentage markers along top axis */}
             {gridLevels.map((level) => {
               const pt = getPoint(0, level);
               return (
@@ -170,9 +195,10 @@ export default function RadarSkillChart({
             })}
 
             {/* 2. Radiating Spokes from Center to 100% Perimeter */}
-            {axes.map((_, i) => {
+            {axes.map((axis, i) => {
               const outer = getPoint(i, 1.0);
               const isHovered = hoveredAxis === i;
+              const isAvailable = axis.available !== false && axis.score != null;
               return (
                 <line
                   key={i}
@@ -180,31 +206,112 @@ export default function RadarSkillChart({
                   y1={cy}
                   x2={outer.x}
                   y2={outer.y}
-                  stroke={isHovered ? "#10B981" : "#E7E5E4"}
+                  stroke={isHovered ? (isAvailable ? "#10B981" : "#F59E0B") : isAvailable ? "#E7E5E4" : "#E2E8F0"}
                   strokeWidth={isHovered ? "2" : "1"}
+                  strokeDasharray={isAvailable ? undefined : "3 3"}
                   className="transition-colors duration-200"
                 />
               );
             })}
 
-            {/* 3. Student Data Polygon with Smooth Framer Motion */}
-            <motion.polygon
-              initial={{ scale: 0, opacity: 0, originX: `${cx}px`, originY: `${cy}px` }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
-              points={dataPolygonPoints}
-              fill="url(#spiderWebGradient)"
-              stroke="#059669"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-            />
+            {/* 3. Student Data Polygon with Smooth Framer Motion (Only if >= 3 assessed) */}
+            {dataPolygonPoints ? (
+              <motion.polygon
+                initial={{ scale: 0, opacity: 0, originX: `${cx}px`, originY: `${cy}px` }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.6, ease: "easeOut" }}
+                points={dataPolygonPoints}
+                fill="url(#spiderWebGradient)"
+                stroke="#059669"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+              />
+            ) : (
+              /* Awaiting data placeholder in center */
+              <g>
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={36}
+                  fill="#FAF6F0"
+                  stroke="#E7E5E4"
+                  strokeDasharray="4 4"
+                />
+                <text
+                  x={cx}
+                  y={cy - 4}
+                  textAnchor="middle"
+                  fontSize="9"
+                  fontWeight="bold"
+                  fill="#A8A29E"
+                >
+                  Partial Web
+                </text>
+                <text
+                  x={cx}
+                  y={cy + 10}
+                  textAnchor="middle"
+                  fontSize="8"
+                  fontFamily="monospace"
+                  fill="#78716C"
+                >
+                  {availableAxes.length}/6 assessed
+                </text>
+              </g>
+            )}
 
             {/* 4. Interactive Vertex Nodes & Hover Circles */}
             {axes.map((axis, i) => {
-              const normalized = (axis.score || 0) / (axis.fullMark || 100);
+              const isAvailable = axis.available !== false && axis.score != null;
+              const normalized = isAvailable ? (axis.score || 0) / (axis.fullMark || 100) : 0.45;
               const pt = getPoint(i, normalized);
               const isHovered = hoveredAxis === i;
 
+              if (!isAvailable) {
+                // Distinguishable ghost node for unassessed/missing dimension — NOT 0
+                return (
+                  <g
+                    key={axis.axis}
+                    className="cursor-pointer"
+                    onMouseEnter={() => setHoveredAxis(i)}
+                    onMouseLeave={() => setHoveredAxis(null)}
+                  >
+                    {isHovered && (
+                      <circle
+                        cx={pt.x}
+                        cy={pt.y}
+                        r="10"
+                        fill="#F59E0B"
+                        fillOpacity="0.2"
+                        className="animate-ping"
+                      />
+                    )}
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r="4.5"
+                      fill="#FAF6F0"
+                      stroke={isHovered ? "#D97706" : "#CBD5E1"}
+                      strokeWidth="1.5"
+                      strokeDasharray="2 2"
+                      className="transition-all duration-150"
+                    />
+                    <text
+                      x={pt.x}
+                      y={pt.y + 2.5}
+                      textAnchor="middle"
+                      fontSize="6.5"
+                      fontFamily="monospace"
+                      fontWeight="bold"
+                      fill="#94A3B8"
+                    >
+                      —
+                    </text>
+                  </g>
+                );
+              }
+
+              // Normal node for assessed dimension
               return (
                 <g
                   key={axis.axis}
@@ -212,7 +319,6 @@ export default function RadarSkillChart({
                   onMouseEnter={() => setHoveredAxis(i)}
                   onMouseLeave={() => setHoveredAxis(null)}
                 >
-                  {/* Outer pulse when hovered */}
                   {isHovered && (
                     <circle
                       cx={pt.x}
@@ -223,7 +329,6 @@ export default function RadarSkillChart({
                       className="animate-ping"
                     />
                   )}
-                  {/* Visible node circle */}
                   <circle
                     cx={pt.x}
                     cy={pt.y}
@@ -242,6 +347,7 @@ export default function RadarSkillChart({
             {axes.map((axis, i) => {
               const pos = getLabelPoint(i);
               const isHovered = hoveredAxis === i;
+              const isAvailable = axis.available !== false && axis.score != null;
 
               // Text anchor calculation based on angle
               let textAnchor = "middle";
@@ -265,7 +371,13 @@ export default function RadarSkillChart({
                     textAnchor={textAnchor}
                     dy={dy}
                     className={`text-[11px] font-bold tracking-tight transition-colors ${
-                      isHovered ? "fill-emerald-800 font-extrabold" : "fill-stone-700"
+                      isHovered
+                        ? isAvailable
+                          ? "fill-emerald-800 font-extrabold"
+                          : "fill-amber-800 font-extrabold"
+                        : isAvailable
+                        ? "fill-stone-700"
+                        : "fill-stone-400"
                     }`}
                   >
                     {axis.axis}
@@ -275,9 +387,11 @@ export default function RadarSkillChart({
                     y={pos.y + 13}
                     textAnchor={textAnchor}
                     dy={dy}
-                    className="text-[10px] font-mono font-bold fill-emerald-600"
+                    className={`text-[10px] font-mono font-bold ${
+                      isAvailable ? "fill-emerald-600" : "fill-stone-400 italic text-[9px]"
+                    }`}
                   >
-                    {Math.round(axis.score || 0)}/100
+                    {isAvailable ? `${Math.round(axis.score)}/100` : (axis.label || "Not assessed")}
                   </text>
                 </g>
               );
@@ -299,28 +413,57 @@ export default function RadarSkillChart({
                   transition={{ duration: 0.15 }}
                   className="space-y-2"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
-                      Inspecting Vector
-                    </span>
-                    <span className="font-mono text-xs font-bold text-stone-500">
-                      Rank: #{hoveredAxis + 1}
-                    </span>
-                  </div>
-                  <h4 className="text-base font-extrabold text-stone-900">
-                    {axes[hoveredAxis].axis}
-                  </h4>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-black font-mono text-emerald-600">
-                      {Math.round(axes[hoveredAxis].score || 0)}
-                    </span>
-                    <span className="text-xs font-bold text-stone-400 uppercase">
-                      / 100 benchmark
-                    </span>
-                  </div>
-                  <p className="text-xs text-stone-600 leading-relaxed">
-                    {axes[hoveredAxis].source || "Evidence derived from student records."}
-                  </p>
+                  {axes[hoveredAxis].available !== false && axes[hoveredAxis].score != null ? (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                          Inspecting Vector
+                        </span>
+                        <span className="font-mono text-xs font-bold text-stone-500">
+                          Dimension #{hoveredAxis + 1}
+                        </span>
+                      </div>
+                      <h4 className="text-base font-extrabold text-stone-900">
+                        {axes[hoveredAxis].axis}
+                      </h4>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-3xl font-black font-mono text-emerald-600">
+                          {Math.round(axes[hoveredAxis].score)}
+                        </span>
+                        <span className="text-xs font-bold text-stone-400 uppercase">
+                          / 100 benchmark
+                        </span>
+                      </div>
+                      <p className="text-xs text-stone-600 leading-relaxed">
+                        {axes[hoveredAxis].source || "Evidence derived from student records."}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-200">
+                          Unassessed Dimension
+                        </span>
+                        <span className="font-mono text-xs font-bold text-stone-400">
+                          Dimension #{hoveredAxis + 1}
+                        </span>
+                      </div>
+                      <h4 className="text-base font-extrabold text-stone-900">
+                        {axes[hoveredAxis].axis}
+                      </h4>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-2xl font-black font-mono text-stone-400">
+                          —
+                        </span>
+                        <span className="text-xs font-bold text-amber-700 uppercase">
+                          {axes[hoveredAxis].label || "Missing data (Not 0)"}
+                        </span>
+                      </div>
+                      <p className="text-xs text-stone-600 leading-relaxed">
+                        {axes[hoveredAxis].source || "No institutional assessment or connected platform data recorded yet."}
+                      </p>
+                    </>
+                  )}
                 </motion.div>
               ) : (
                 <div className="space-y-2">
@@ -337,7 +480,7 @@ export default function RadarSkillChart({
                   </h4>
                   <p className="text-xs text-stone-600 leading-relaxed">
                     Hover over any vertex or label on the spider web to view individual evidence sources,
-                    weighting signals, and score contributions.
+                    weighting signals, and score contributions. Missing dimensions are not treated as zero.
                   </p>
                 </div>
               )}
@@ -354,7 +497,7 @@ export default function RadarSkillChart({
                 {topSkill?.axis || "—"}
               </p>
               <p className="text-xs font-mono font-black text-emerald-600 mt-0.5">
-                {Math.round(topSkill?.score || 0)}/100
+                {topSkill?.score != null ? `${Math.round(topSkill.score)}/100` : "Awaiting data"}
               </p>
             </div>
 
@@ -366,50 +509,65 @@ export default function RadarSkillChart({
                 {growthArea?.axis || "—"}
               </p>
               <p className="text-xs font-mono font-black text-amber-600 mt-0.5">
-                {Math.round(growthArea?.score || 0)}/100
+                {growthArea?.score != null ? `${Math.round(growthArea.score)}/100` : "Awaiting data"}
               </p>
             </div>
           </div>
 
           {/* Mini Axis List */}
           <div className="space-y-1.5 pt-1">
-            {axes.map((a, i) => (
-              <button
-                key={a.axis}
-                onClick={() => setHoveredAxis(hoveredAxis === i ? null : i)}
-                onMouseEnter={() => setHoveredAxis(i)}
-                onMouseLeave={() => setHoveredAxis(null)}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all ${
-                  hoveredAxis === i
-                    ? "bg-emerald-50 border border-emerald-200 text-emerald-900"
-                    : "hover:bg-stone-50 border border-transparent text-stone-700"
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      (a.score || 0) >= 70
-                        ? "bg-emerald-500"
-                        : (a.score || 0) >= 40
-                        ? "bg-amber-500"
-                        : "bg-rose-400"
-                    }`}
-                  />
-                  <span className="text-xs font-bold">{a.axis}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-16 bg-stone-100 rounded-full h-1.5 overflow-hidden">
-                    <div
-                      className="bg-emerald-500 h-full rounded-full transition-all duration-300"
-                      style={{ width: `${Math.min(100, a.score || 0)}%` }}
+            {axes.map((a, i) => {
+              const isAvailable = a.available !== false && a.score != null;
+              return (
+                <button
+                  key={a.axis}
+                  onClick={() => setHoveredAxis(hoveredAxis === i ? null : i)}
+                  onMouseEnter={() => setHoveredAxis(i)}
+                  onMouseLeave={() => setHoveredAxis(null)}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all ${
+                    hoveredAxis === i
+                      ? isAvailable
+                        ? "bg-emerald-50 border border-emerald-200 text-emerald-900"
+                        : "bg-amber-50 border border-amber-200 text-amber-900"
+                      : "hover:bg-stone-50 border border-transparent text-stone-700"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        !isAvailable
+                          ? "bg-stone-300"
+                          : (a.score || 0) >= 70
+                          ? "bg-emerald-500"
+                          : (a.score || 0) >= 40
+                          ? "bg-amber-500"
+                          : "bg-rose-400"
+                      }`}
                     />
+                    <span className="text-xs font-bold">{a.axis}</span>
                   </div>
-                  <span className="text-xs font-mono font-bold w-7 text-right">
-                    {Math.round(a.score || 0)}
-                  </span>
-                </div>
-              </button>
-            ))}
+                  <div className="flex items-center gap-3">
+                    <div className="w-16 bg-stone-100 rounded-full h-1.5 overflow-hidden">
+                      {isAvailable ? (
+                        <div
+                          className="bg-emerald-500 h-full rounded-full transition-all duration-300"
+                          style={{ width: `${Math.min(100, a.score || 0)}%` }}
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-stone-200/50" />
+                      )}
+                    </div>
+                    <span
+                      className={`text-xs font-mono font-bold w-12 text-right ${
+                        isAvailable ? "text-stone-800" : "text-stone-400 italic text-[10px]"
+                      }`}
+                    >
+                      {isAvailable ? Math.round(a.score) : "—"}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

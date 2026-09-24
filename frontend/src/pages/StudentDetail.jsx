@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import api from "../api/axios";
 import {
   Card,
   PageTitle,
@@ -7,9 +9,49 @@ import {
   State,
   useResource,
 } from "../components/Placement";
+
 export default function StudentDetail() {
   const { id } = useParams();
-  const { data, loading, error } = useResource(`/api/students/${id}/diagnosis`);
+  const [evidenceRev, setEvidenceRev] = useState(0);
+  const { data, loading, error } = useResource(`/api/students/${id}/diagnosis`, evidenceRev);
+  const { data: evidence, loading: evLoading, error: evError } = useResource(`/api/tpc/students/${id}/evidence`, evidenceRev);
+
+  const [verifyingId, setVerifyingId] = useState(null);
+  const [reviewNote, setReviewNote] = useState("");
+  const [complexityInput, setComplexityInput] = useState("");
+
+  const handleVerifyProject = async (projectId, status) => {
+    try {
+      const payload = {
+        status,
+        note: reviewNote.trim() || undefined,
+        complexity_score: complexityInput ? parseFloat(complexityInput) : undefined,
+      };
+      await api.put(`/api/tpc/students/${id}/projects/${projectId}/verification`, payload);
+      setVerifyingId(null);
+      setReviewNote("");
+      setComplexityInput("");
+      setEvidenceRev((r) => r + 1);
+    } catch (e) {
+      alert(e.response?.data?.detail || "Failed to update project verification");
+    }
+  };
+
+  const handleVerifyInternship = async (internshipId, status) => {
+    try {
+      const payload = {
+        status,
+        note: reviewNote.trim() || undefined,
+      };
+      await api.put(`/api/tpc/students/${id}/internships/${internshipId}/verification`, payload);
+      setVerifyingId(null);
+      setReviewNote("");
+      setEvidenceRev((r) => r + 1);
+    } catch (e) {
+      alert(e.response?.data?.detail || "Failed to update internship verification");
+    }
+  };
+
   return (
     <div className="space-y-8">
       <State loading={loading} error={error} />
@@ -61,6 +103,327 @@ export default function StudentDetail() {
           <p className="rounded-2xl bg-amber-50 border border-amber-200 p-5 text-amber-900">
             {data.message}
           </p>
+
+          {/* EVIDENCE VERIFICATION WORKFLOW */}
+          <Card title="Evidence Verification (Projects & Internships)">
+            <p className="text-xs text-stone-500 mb-5">
+              Review student-submitted technical claims. Verified evidence receives full weighting (1.0x), unverified submissions carry partial weighting (0.4x), and rejected items are zeroed.
+            </p>
+
+            {evLoading && <p className="text-xs text-stone-400">Loading student evidence...</p>}
+            {evError && <p className="text-xs text-rose-500">Failed to load evidence: {evError}</p>}
+
+            {evidence && (
+              <div className="space-y-6">
+                {/* Projects Review */}
+                <div>
+                  <h4 className="text-sm font-extrabold uppercase tracking-wider text-stone-700 mb-3 flex items-center gap-2">
+                    <span>Submitted Projects</span>
+                    <span className="text-xs font-mono font-bold text-stone-400">({evidence.projects?.length || 0})</span>
+                  </h4>
+                  {evidence.projects?.length ? (
+                    <div className="space-y-4">
+                      {evidence.projects.map((p) => {
+                        const isSelected = verifyingId === p.id;
+                        const vStatus = p.verification_status || (p.verified ? "TPC_VERIFIED" : "UNVERIFIED");
+                        return (
+                          <div key={p.id} className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div>
+                                <div className="flex items-center gap-2.5">
+                                  <p className="text-sm font-bold text-stone-900">{p.title}</p>
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-stone-200 text-stone-700">
+                                    {p.project_type?.replaceAll("_", " ")}
+                                  </span>
+                                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${
+                                    vStatus === "TPC_VERIFIED"
+                                      ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                                      : vStatus === "AUTO_VERIFIED"
+                                      ? "bg-sky-100 text-sky-800 border-sky-300"
+                                      : vStatus === "REJECTED"
+                                      ? "bg-rose-100 text-rose-800 border-rose-300"
+                                      : "bg-amber-100 text-amber-800 border-amber-300"
+                                  }`}>
+                                    {vStatus.replaceAll("_", " ")}
+                                  </span>
+                                </div>
+                                {p.description && <p className="text-xs text-stone-600 mt-1 leading-relaxed">{p.description}</p>}
+                              </div>
+                              <div className="text-right">
+                                {p.complexity_score != null && (
+                                  <p className="text-xs font-mono font-bold text-emerald-700">
+                                    Complexity: {Math.round(p.complexity_score)}/100
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Links & Tech Stack */}
+                            <div className="flex flex-wrap items-center gap-4 text-xs">
+                              {p.github_url && (
+                                <a
+                                  href={p.github_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-emerald-700 hover:text-emerald-900 font-bold underline flex items-center gap-1"
+                                >
+                                  <span>Repository</span> ↗
+                                </a>
+                              )}
+                              {p.live_url && (
+                                <a
+                                  href={p.live_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-emerald-700 hover:text-emerald-900 font-bold underline flex items-center gap-1"
+                                >
+                                  <span>Live Deployment</span> ↗
+                                </a>
+                              )}
+                              <div className="flex flex-wrap gap-1">
+                                {(p.tech_stack || []).map((t) => (
+                                  <span key={t} className="px-2 py-0.5 rounded bg-white border border-stone-200 text-[10px] font-medium text-stone-600">
+                                    {t}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Verification Provenance / Notes */}
+                            {(p.verified_by || p.verification_note) && (
+                              <div className="pt-2 border-t border-stone-200/60 text-[11px] text-stone-500">
+                                {p.verified_by && <span>Reviewed by: <strong className="text-stone-700">{p.verified_by}</strong></span>}
+                                {p.verification_note && <span className="ml-2 italic">— "{p.verification_note}"</span>}
+                              </div>
+                            )}
+
+                            {/* Coordinator Actions */}
+                            <div className="pt-2 flex flex-wrap items-center gap-2">
+                              {isSelected ? (
+                                <div className="w-full space-y-2.5 pt-2 border-t border-stone-200">
+                                  <div className="grid sm:grid-cols-2 gap-2">
+                                    <input
+                                      type="text"
+                                      placeholder="Verification note (e.g. Code reviewed, live URL verified)"
+                                      className="text-xs px-3 py-1.5 rounded-xl border border-stone-300 bg-white w-full"
+                                      value={reviewNote}
+                                      onChange={(e) => setReviewNote(e.target.value)}
+                                    />
+                                    <input
+                                      type="number"
+                                      placeholder="Optional complexity override (0-100)"
+                                      className="text-xs px-3 py-1.5 rounded-xl border border-stone-300 bg-white w-full"
+                                      value={complexityInput}
+                                      onChange={(e) => setComplexityInput(e.target.value)}
+                                    />
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      onClick={() => handleVerifyProject(p.id, "TPC_VERIFIED")}
+                                      className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
+                                    >
+                                      Confirm TPC Verified (1.0x)
+                                    </button>
+                                    <button
+                                      onClick={() => handleVerifyProject(p.id, "REJECTED")}
+                                      className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors"
+                                    >
+                                      Reject Evidence (0.0x)
+                                    </button>
+                                    <button
+                                      onClick={() => handleVerifyProject(p.id, "UNVERIFIED")}
+                                      className="px-3 py-1.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 text-xs font-bold transition-colors"
+                                    >
+                                      Reset to Unverified
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        setVerifyingId(null);
+                                        setReviewNote("");
+                                        setComplexityInput("");
+                                      }}
+                                      className="px-2 py-1 text-xs text-stone-500 hover:text-stone-700"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <>
+                                  <button
+                                    onClick={() => {
+                                      setVerifyingId(p.id);
+                                      setReviewNote(p.verification_note || "");
+                                      setComplexityInput(p.complexity_score != null ? String(p.complexity_score) : "");
+                                    }}
+                                    className="px-3 py-1 rounded-xl bg-white border border-stone-300 hover:border-emerald-500 text-stone-800 text-xs font-bold shadow-2xs transition-colors"
+                                  >
+                                    Review / Change Status
+                                  </button>
+                                  {vStatus !== "TPC_VERIFIED" && (
+                                    <button
+                                      onClick={() => handleVerifyProject(p.id, "TPC_VERIFIED")}
+                                      className="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 text-xs font-bold transition-colors"
+                                    >
+                                      Quick Verify ✓
+                                    </button>
+                                  )}
+                                  {vStatus !== "REJECTED" && (
+                                    <button
+                                      onClick={() => handleVerifyProject(p.id, "REJECTED")}
+                                      className="px-3 py-1 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 text-xs font-bold transition-colors"
+                                    >
+                                      Quick Reject ✗
+                                    </button>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-stone-400 italic">No project submissions added by student yet.</p>
+                  )}
+                </div>
+
+                {/* Internships Review */}
+                <div className="pt-4 border-t border-stone-200">
+                  <h4 className="text-sm font-extrabold uppercase tracking-wider text-stone-700 mb-3 flex items-center gap-2">
+                    <span>Submitted Internships</span>
+                    <span className="text-xs font-mono font-bold text-stone-400">({evidence.internships?.length || 0})</span>
+                  </h4>
+                  {evidence.internships?.length ? (
+                    <div className="space-y-4">
+                      {evidence.internships.map((i) => {
+                        const isSelected = verifyingId === i.id;
+                        const vStatus = i.verification_status || "UNVERIFIED";
+                        return (
+                          <div key={i.id} className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div>
+                                <div className="flex items-center gap-2.5">
+                                  <p className="text-sm font-bold text-stone-900">{i.company_name}</p>
+                                  <span className="text-xs text-stone-600 font-semibold">• {i.role}</span>
+                                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${
+                                    vStatus === "VERIFIED"
+                                      ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                                      : vStatus === "REJECTED"
+                                      ? "bg-rose-100 text-rose-800 border-rose-300"
+                                      : "bg-amber-100 text-amber-800 border-amber-300"
+                                  }`}>
+                                    {vStatus}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-stone-500 mt-1">
+                                  Duration: {i.duration_months ? `${i.duration_months} months` : "Not specified"}
+                                  {i.start_date && ` (${i.start_date} to ${i.end_date || "Present"})`}
+                                </p>
+                                {i.description && <p className="text-xs text-stone-600 mt-1.5 leading-relaxed">{i.description}</p>}
+                              </div>
+                            </div>
+
+                            {/* Tech Stack */}
+                            <div className="flex flex-wrap gap-1">
+                              {(i.tech_stack || []).map((t) => (
+                                <span key={t} className="px-2 py-0.5 rounded bg-white border border-stone-200 text-[10px] font-medium text-stone-600">
+                                  {t}
+                                </span>
+                              ))}
+                            </div>
+
+                            {/* Review Notes */}
+                            {(i.verified_by || i.verification_note) && (
+                              <div className="pt-2 border-t border-stone-200/60 text-[11px] text-stone-500">
+                                {i.verified_by && <span>Reviewed by: <strong className="text-stone-700">{i.verified_by}</strong></span>}
+                                {i.verification_note && <span className="ml-2 italic">— "{i.verification_note}"</span>}
+                              </div>
+                            )}
+
+                            {/* Actions */}
+                            <div className="pt-2 flex flex-wrap items-center gap-2">
+                              {isSelected ? (
+                                <div className="w-full space-y-2.5 pt-2 border-t border-stone-200">
+                                  <input
+                                    type="text"
+                                    placeholder="Verification note (e.g. Offer letter and completion certificate checked)"
+                                    className="text-xs px-3 py-1.5 rounded-xl border border-stone-300 bg-white w-full"
+                                    value={reviewNote}
+                                    onChange={(e) => setReviewNote(e.target.value)}
+                                  />
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      onClick={() => handleVerifyInternship(i.id, "VERIFIED")}
+                                      className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
+                                    >
+                                      Confirm Verified (1.0x)
+                                    </button>
+                                    <button
+                                      onClick={() => handleVerifyInternship(i.id, "REJECTED")}
+                                      className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors"
+                                    >
+                                      Reject (0.0x)
+                                    </button>
+                                    <button
+                                      onClick={() => handleVerifyInternship(i.id, "UNVERIFIED")}
+                                      className="px-3 py-1.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 text-xs font-bold transition-colors"
+                                    >
+                                      Reset to Unverified
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        setVerifyingId(null);
+                                        setReviewNote("");
+                                      }}
+                                      className="px-2 py-1 text-xs text-stone-500 hover:text-stone-700"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <>
+                                  <button
+                                    onClick={() => {
+                                      setVerifyingId(i.id);
+                                      setReviewNote(i.verification_note || "");
+                                    }}
+                                    className="px-3 py-1 rounded-xl bg-white border border-stone-300 hover:border-emerald-500 text-stone-800 text-xs font-bold shadow-2xs transition-colors"
+                                  >
+                                    Review / Change Status
+                                  </button>
+                                  {vStatus !== "VERIFIED" && (
+                                    <button
+                                      onClick={() => handleVerifyInternship(i.id, "VERIFIED")}
+                                      className="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 text-xs font-bold transition-colors"
+                                    >
+                                      Quick Verify ✓
+                                    </button>
+                                  )}
+                                  {vStatus !== "REJECTED" && (
+                                    <button
+                                      onClick={() => handleVerifyInternship(i.id, "REJECTED")}
+                                      className="px-3 py-1 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 text-xs font-bold transition-colors"
+                                    >
+                                      Quick Reject ✗
+                                    </button>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-stone-400 italic">No internship submissions added by student yet.</p>
+                  )}
+                </div>
+              </div>
+            )}
+          </Card>
+
           <Card title="Company eligibility">
             <EligibilityTable companies={data.companies} />
           </Card>

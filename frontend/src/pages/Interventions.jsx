@@ -9,20 +9,21 @@ import {
   inputClass,
   buttonClass,
 } from "../components/Placement";
-const types = [
-  "aptitude",
-  "coding",
-  "backlog",
-  "mock_interview",
-  "project_mentoring",
-  "company_targeting",
-  "off_campus",
+const actionTypes = [
+  { value: "APTITUDE_REMEDIATION", label: "Aptitude Remediation" },
+  { value: "DSA_PRACTICE", label: "DSA Practice" },
+  { value: "MOCK_INTERVIEW", label: "Mock Interview" },
+  { value: "PROJECT_REVIEW", label: "Project Review & Mentoring" },
+  { value: "BACKLOG_CLEARANCE", label: "Backlog Clearance Plan" },
+  { value: "COMPANY_TARGETING", label: "Company Targeting Strategy" },
+  { value: "OFF_CAMPUS_ROUTE", label: "Off-Campus Preparation Route" },
+  { value: "CS_FUNDAMENTALS_REVISION", label: "CS Fundamentals Revision" },
 ];
 export default function Interventions() {
   const { role } = useAuth();
   const [revision, setRevision] = useState(0),
     [selected, setSelected] = useState([]),
-    [type, setType] = useState("aptitude"),
+    [type, setType] = useState("APTITUDE_REMEDIATION"),
     [description, setDescription] = useState(""),
     [date, setDate] = useState(""),
     [busy, setBusy] = useState(false),
@@ -88,9 +89,9 @@ export default function Interventions() {
                   value={type}
                   onChange={(e) => setType(e.target.value)}
                 >
-                  {types.map((t) => (
-                    <option key={t} value={t}>
-                      {t.replaceAll("_", " ")}
+                  {actionTypes.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
                     </option>
                   ))}
                 </select>

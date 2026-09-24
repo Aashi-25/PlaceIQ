@@ -209,3 +209,47 @@ def test_malformed_workbook_is_validation_error(client):
     browser, _ = client
     response = browser.post("/api/uploads/students", files={"file": ("broken.xlsx", b"not an Excel workbook")})
     assert response.status_code == 422
+
+
+def test_skill_assessment_ingestion_and_readiness_update(client, db):
+    browser, identity = client
+    identity["role"] = "TPC_COORDINATOR"
+
+    # 1. Ingest student master first
+    student_csv = "roll_no,name,branch,batch,cgpa,marks_10,marks_12,active_backlogs\nCS101,Aarav Patel,CSE,2025,8.2,85.0,82.0,0\n"
+    res_s = browser.post("/api/uploads/students?mode=import", files={"file": ("students.csv", student_csv.encode("utf-8"))})
+    assert res_s.status_code == 200
+    assert res_s.json()["rows_accepted"] == 1
+
+    # 2. Test out-of-range score validation (<0 or >100)
+    bad_assessment_csv = "roll_no,dsa_score,dbms_score,os_score,cn_score,oop_score,system_design_score,aptitude_score,reasoning_score,assessment_source\nCS101,105.0,80.0,75.0,70.0,85.0,60.0,80.0,75.0,INSTITUTIONAL_MOCK\n"
+    res_bad = browser.post("/api/uploads/skill-assessments?mode=validate", files={"file": ("assessments.csv", bad_assessment_csv.encode("utf-8"))})
+    assert res_bad.status_code == 200
+    assert res_bad.json()["rows_rejected"] == 1
+
+    # 3. Test valid skill-assessments upload
+    valid_csv = "roll_no,dsa_score,dbms_score,os_score,cn_score,oop_score,system_design_score,aptitude_score,reasoning_score,assessment_source,assessed_at\nCS101,88.0,82.0,79.0,75.0,85.0,70.0,90.0,85.0,INSTITUTIONAL_MOCK,2025-05-15\n"
+    res_valid = browser.post("/api/uploads/skill-assessments?mode=import", files={"file": ("assessments.csv", valid_csv.encode("utf-8"))})
+    assert res_valid.status_code == 200
+    assert res_valid.json()["rows_accepted"] == 1
+
+    # 4. Verify StudentSkillAssessment persisted in DB
+    from app.models.placement import StudentSkillAssessment
+    assessment = db.query(StudentSkillAssessment).first()
+    assert assessment is not None
+    assert assessment.dsa_score == 88.0
+    assert assessment.aptitude_score == 90.0
+    assert assessment.assessment_source == "INSTITUTIONAL_MOCK"
+
+    # 5. Verify student diagnosis and radar reflect the new assessment
+    student = db.query(Student).filter_by(name="Aarav Patel").first()
+    identity["role"] = "STUDENT"
+    identity["student_id"] = str(student.id)
+    dash_res = browser.get("/api/student/dashboard")
+    assert dash_res.status_code == 200
+    dash_data = dash_res.json()
+    radar = {r["axis"]: r for r in dash_data["radar_skills"]}
+    assert radar["CS Fundamentals"]["available"] is True
+    assert radar["CS Fundamentals"]["score"] > 70.0
+    assert dash_data["tracks"]["service"]["evidence_coverage"] > 0
+

@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     # gives us full ORM power (joins, transactions, migrations).
     DATABASE_URL: str
 
+    # CORS configuration — comma-separated allowed origins from environment
+    ALLOWED_ORIGINS: str = "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173"
+
     model_config = SettingsConfigDict(
         env_file=".env",       # look for .env in cwd
         env_file_encoding="utf-8",

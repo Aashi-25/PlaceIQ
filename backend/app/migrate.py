@@ -65,6 +65,29 @@ def migrate():
             connection.execute(text("INSERT INTO placeiq_schema_versions(version) VALUES (:v)"), {"v": VERSION_3})
             print("Applied 003_platform_cache; added cache and snapshot columns")
 
+        # ── V4: Evidence verification workflow ────────────────
+        VERSION_4 = "004_evidence_verification"
+        if connection.execute(text("SELECT 1 FROM placeiq_schema_versions WHERE version=:v"), {"v": VERSION_4}).scalar():
+            print("Evidence verification schema is current")
+        else:
+            if inspect(connection).has_table("student_projects"):
+                for col, col_type in (
+                    ("verification_status", "varchar(20) DEFAULT 'UNVERIFIED'"),
+                    ("verified_by", "varchar(100)"),
+                    ("verified_at", "timestamptz"),
+                    ("verification_note", "text"),
+                ):
+                    connection.execute(text(f"ALTER TABLE student_projects ADD COLUMN IF NOT EXISTS {col} {col_type}"))
+            if inspect(connection).has_table("student_internships"):
+                for col, col_type in (
+                    ("verified_by", "varchar(100)"),
+                    ("verified_at", "timestamptz"),
+                    ("verification_note", "text"),
+                ):
+                    connection.execute(text(f"ALTER TABLE student_internships ADD COLUMN IF NOT EXISTS {col} {col_type}"))
+            connection.execute(text("INSERT INTO placeiq_schema_versions(version) VALUES (:v)"), {"v": VERSION_4})
+            print("Applied 004_evidence_verification; added verification columns")
+
 
 if __name__ == "__main__":
     migrate()

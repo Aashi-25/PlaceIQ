@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Card, PageTitle, Metric, State, useResource } from "../components/Placement";
 import ReadinessCard from "../components/ReadinessCard";
 import ScoreBreakdown from "../components/ScoreBreakdown";
+import OAModelExplanation from "../components/OAModelExplanation";
 import ProfileCompletion from "../components/ProfileCompletion";
 import RadarSkillChart from "../components/RadarSkillChart";
 
@@ -39,16 +40,19 @@ export default function StudentDashboard() {
         />
         <ReadinessCard
           label="OA Readiness"
-          score={null}
-          confidence={null}
-          status={funnel.oa_readiness?.status === "HEURISTIC" ? "HEURISTIC" : null}
-          detail={funnel.oa_readiness?.message}
+          score={data.oa_readiness?.score}
+          confidence={data.oa_readiness?.confidence}
+          status={data.oa_readiness?.status || (funnel?.oa_readiness?.status === "HEURISTIC" ? "HEURISTIC" : null)}
+          detail={data.oa_readiness?.message || funnel?.oa_readiness?.message}
+          actionText={data.oa_readiness?.status === "MODEL" ? "Why this estimate? →" : undefined}
+          onViewBreakdown={data.oa_readiness?.status === "MODEL" ? () => setBreakdownView("oa") : undefined}
         />
         <ReadinessCard
           label="Technical Readiness"
           score={technical_readiness?.score}
           confidence={technical_readiness?.confidence}
           status={technical_readiness?.status}
+          evidenceCoverage={technical_readiness?.evidence_coverage}
           detail={technical_readiness?.score == null ? "Not enough evidence yet" : undefined}
           onViewBreakdown={technical_readiness?.score != null ? () => setBreakdownView("technical") : undefined}
         />
@@ -57,6 +61,7 @@ export default function StudentDashboard() {
           score={tracks?.service?.score}
           confidence={tracks?.service?.confidence}
           status={tracks?.service?.status}
+          evidenceCoverage={tracks?.service?.evidence_coverage}
           detail={tracks?.service?.score == null ? "Not enough evidence yet" : undefined}
           onViewBreakdown={tracks?.service?.score != null ? () => setBreakdownView("service") : undefined}
         />
@@ -65,6 +70,7 @@ export default function StudentDashboard() {
           score={tracks?.product?.score}
           confidence={tracks?.product?.confidence}
           status={tracks?.product?.status}
+          evidenceCoverage={tracks?.product?.evidence_coverage}
           detail={tracks?.product?.score == null ? "Not enough evidence yet" : undefined}
           onViewBreakdown={tracks?.product?.score != null ? () => setBreakdownView("product") : undefined}
         />
@@ -79,11 +85,18 @@ export default function StudentDashboard() {
           >
             ← Back to snapshot
           </button>
+          {breakdownView === "oa" && data.oa_readiness && (
+            <OAModelExplanation
+              oaReadiness={data.oa_readiness}
+              onClose={() => setBreakdownView(null)}
+            />
+          )}
           {breakdownView === "service" && tracks?.service && (
             <ScoreBreakdown
               title="Service Readiness"
               score={tracks.service.score}
               confidence={tracks.service.confidence}
+              evidenceCoverage={tracks.service.evidence_coverage}
               components={tracks.service.components}
               label={tracks.service.label}
             />
@@ -93,6 +106,7 @@ export default function StudentDashboard() {
               title="Product Readiness"
               score={tracks.product.score}
               confidence={tracks.product.confidence}
+              evidenceCoverage={tracks.product.evidence_coverage}
               components={tracks.product.components}
               label={tracks.product.label}
             />
@@ -102,6 +116,7 @@ export default function StudentDashboard() {
               title="Technical Readiness"
               score={technical_readiness.score}
               confidence={technical_readiness.confidence}
+              evidenceCoverage={technical_readiness.evidence_coverage}
               components={technical_readiness.components}
               label={technical_readiness.label}
             />

@@ -5,8 +5,9 @@ import { Card } from "./Placement";
 /**
  * ScoreBreakdown — expandable component score breakdown for readiness indicators.
  */
-export default function ScoreBreakdown({ title, score, confidence, components, label }) {
+export default function ScoreBreakdown({ title, score, confidence, components, label, evidenceCoverage, evidence_coverage }) {
   const [expanded, setExpanded] = useState(false);
+  const cov = evidenceCoverage ?? evidence_coverage;
 
   const strong = (components || []).filter(c => c.score != null && c.score >= 60);
   const needs = (components || []).filter(c => c.score != null && c.score < 60);
@@ -30,6 +31,11 @@ export default function ScoreBreakdown({ title, score, confidence, components, l
             {confidence && (
               <p className="text-[9px] uppercase tracking-wider font-bold text-stone-400">
                 {confidence} confidence
+              </p>
+            )}
+            {cov != null && (
+              <p className="text-[9px] uppercase tracking-wider font-bold text-emerald-700">
+                {Math.round(cov)}% evidence coverage
               </p>
             )}
           </div>

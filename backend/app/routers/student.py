@@ -30,6 +30,9 @@ from app.services.platforms.normalization import (
     competitive_coding_score, github_evidence_score, profile_completion,
 )
 from app.services.readiness import service_track, product_track, technical
+from app.ml.predict import predict_oa_readiness
+from app.services.explainability.shap_service import explain_oa_prediction
+from app.services.counterfactual.counterfactual_engine import generate_counterfactuals
 
 router = APIRouter(prefix="/api/student", tags=["Student portal"])
 
@@ -101,21 +104,63 @@ def dashboard_endpoint(student=Depends(linked_student), db: Session = Depends(ge
     recs = base.get("recommendations", [])
     recs = _enhance_recommendations(recs, dev_dict, cc_signal, project_dicts, internship_dicts, assessment_dict, elig)
 
-    # 6-Axis Radar Skill Vector for Spider Web Chart (0-100 normalized)
-    cs_score = technical._score_cs_fundamentals(assessment_dict) or 0.0
-    proj_score = technical._score_projects(project_dicts) or 0.0
-    cc_score = (cc_signal.get("score") if cc_signal else None) or 0.0
-    gh_score = (gh_signal.get("score") if gh_signal else None) or 0.0
-    oa_score = round(oa_rate * 100, 1) if oa_rate is not None else 0.0
-    acad_score = min(100.0, round((student.cgpa or 0.0) * 10, 1))
+    # 6-Axis Radar Skill Vector for Spider Web Chart (missing data != 0)
+    cs_val = technical._score_cs_fundamentals(assessment_dict)
+    proj_val = technical._score_projects(project_dicts)
+    cc_val = cc_signal.get("score") if cc_signal and cc_signal.get("score") is not None else None
+    gh_val = gh_signal.get("score") if gh_signal and gh_signal.get("score") is not None else None
+    oa_val = round(oa_rate * 100, 1) if oa_rate is not None else None
+    acad_val = min(100.0, round((student.cgpa or 0.0) * 10, 1)) if student.cgpa is not None else None
 
     base["radar_skills"] = [
-        {"axis": "Competitive Coding", "score": round(cc_score, 1), "fullMark": 100, "source": "LeetCode / Codeforces / CodeChef"},
-        {"axis": "Core CS", "score": round(cs_score, 1), "fullMark": 100, "source": "DSA, DBMS, OS, Networks, OOP"},
-        {"axis": "Project Depth", "score": round(proj_score, 1), "fullMark": 100, "source": "Full-stack apps & deployments"},
-        {"axis": "Git & Repos", "score": round(gh_score, 1), "fullMark": 100, "source": "GitHub activity & diversity"},
-        {"axis": "OA & Aptitude", "score": round(oa_score, 1), "fullMark": 100, "source": "Recruitment OA clearance rate"},
-        {"axis": "Academics", "score": round(acad_score, 1), "fullMark": 100, "source": "CGPA & institutional marks"},
+        {
+            "axis": "DSA / Competitive Coding",
+            "score": round(cc_val, 1) if cc_val is not None else None,
+            "available": cc_val is not None,
+            "label": f"{round(cc_val, 1)}/100" if cc_val is not None else "Not assessed",
+            "fullMark": 100,
+            "source": "LeetCode / Codeforces / CodeChef",
+        },
+        {
+            "axis": "CS Fundamentals",
+            "score": round(cs_val, 1) if cs_val is not None else None,
+            "available": cs_val is not None,
+            "label": f"{round(cs_val, 1)}/100" if cs_val is not None else "Not assessed",
+            "fullMark": 100,
+            "source": "Institutional skill assessments (DSA, DBMS, OS, Networks, OOP)",
+        },
+        {
+            "axis": "Project Depth",
+            "score": round(proj_val, 1) if proj_val is not None else None,
+            "available": proj_val is not None,
+            "label": f"{round(proj_val, 1)}/100" if proj_val is not None else "No projects added",
+            "fullMark": 100,
+            "source": "Full-stack apps, architecture & deployments",
+        },
+        {
+            "axis": "Engineering Evidence",
+            "score": round(gh_val, 1) if gh_val is not None else None,
+            "available": gh_val is not None,
+            "label": f"{round(gh_val, 1)}/100" if gh_val is not None else "Not connected",
+            "fullMark": 100,
+            "source": "GitHub repositories, languages & verified activity",
+        },
+        {
+            "axis": "Assessment Performance",
+            "score": round(oa_val, 1) if oa_val is not None else None,
+            "available": oa_val is not None,
+            "label": f"{round(oa_val, 1)}/100" if oa_val is not None else "No OA records",
+            "fullMark": 100,
+            "source": "Recruitment OA clearance & mock assessments",
+        },
+        {
+            "axis": "Academic Foundation",
+            "score": round(acad_val, 1) if acad_val is not None else None,
+            "available": acad_val is not None,
+            "label": f"{round(acad_val, 1)}/100" if acad_val is not None else "Not available",
+            "fullMark": 100,
+            "source": "CGPA & institutional academic benchmarks",
+        },
     ]
 
     base["tracks"] = {"service": service, "product": product}
@@ -126,7 +171,24 @@ def dashboard_endpoint(student=Depends(linked_student), db: Session = Depends(ge
     base["strengths"] = strengths
     base["recommendations"] = recs
 
+    # Gate 2 Model-based OA Prediction, SHAP, and Constrained Counterfactuals
+    oa_pred = predict_oa_readiness(db, student.id, target_track="PRODUCT")
+    if oa_pred.get("status") == "MODEL":
+        oa_pred["explanation"] = explain_oa_prediction(db, student.id, target_track="PRODUCT")
+        oa_pred["counterfactuals"] = generate_counterfactuals(db, student.id, target_track="PRODUCT").get("recommendations", [])
+    base["oa_readiness"] = oa_pred
+
     return base
+
+
+@router.get("/oa-readiness")
+def oa_readiness(student=Depends(linked_student), db: Session = Depends(get_db)):
+    """Return real model-based OA clearance prediction, SHAP explanation, and counterfactuals."""
+    pred = predict_oa_readiness(db, student.id, target_track="PRODUCT")
+    if pred.get("status") == "MODEL":
+        pred["explanation"] = explain_oa_prediction(db, student.id, target_track="PRODUCT")
+        pred["counterfactuals"] = generate_counterfactuals(db, student.id, target_track="PRODUCT").get("recommendations", [])
+    return pred
 
 
 @router.get("/eligibility")
@@ -222,12 +284,33 @@ def update_developer_profile(
 
 # ── Platform Sync ─────────────────────────────────────────
 
+SYNC_COOLDOWN_SECONDS = 300  # 5 minutes
+
+
 @router.post("/platforms/sync")
-async def sync_platforms(student=Depends(linked_student), db: Session = Depends(get_db)):
-    """Trigger refresh of platform data. Per-platform failure handling."""
+async def sync_platforms(
+    force: bool = False,
+    student=Depends(linked_student),
+    db: Session = Depends(get_db),
+):
+    """Trigger refresh of platform data with 5-minute cooldown protection."""
     profile = db.query(StudentDeveloperProfile).filter_by(student_id=student.id).first()
     if profile is None:
         raise HTTPException(400, "Save your platform handles first before syncing")
+
+    # Enforce 5-minute cooldown unless force=True
+    if not force and profile.last_synced_at:
+        last_sync = profile.last_synced_at
+        if last_sync.tzinfo is None:
+            last_sync = last_sync.replace(tzinfo=timezone.utc)
+        elapsed = (datetime.now(timezone.utc) - last_sync).total_seconds()
+        if elapsed < SYNC_COOLDOWN_SECONDS:
+            remaining = int(SYNC_COOLDOWN_SECONDS - elapsed)
+            raise HTTPException(
+                status_code=429,
+                detail=f"Sync cooldown active. Next sync available in {remaining}s (cooldown is 5 minutes).",
+                headers={"Retry-After": str(remaining)},
+            )
 
     results = {}
 
@@ -274,7 +357,20 @@ async def sync_platforms(student=Depends(linked_student), db: Session = Depends(
             if key not in ("summary", "raw_data") and hasattr(profile, key):
                 setattr(profile, key, value)
 
-        results[platform] = {"status": "SUCCESS", **summary}
+        default_sources = {
+            "leetcode": "PUBLIC_GRAPHQL",
+            "codeforces": "OFFICIAL_API",
+            "codechef": "COMMUNITY_API",
+            "github": "OFFICIAL_API",
+        }
+        source = summary.get("source") or data.get("sync_source") or default_sources.get(platform, "PUBLIC_API")
+        ownership = summary.get("ownership_status") or data.get("ownership_status") or "SELF_DECLARED"
+        results[platform] = {
+            "status": "SUCCESS",
+            "source": source,
+            "ownership_status": ownership,
+            **summary,
+        }
 
     profile.sync_status = results
     profile.raw_snapshot = raw_snapshots
@@ -420,6 +516,7 @@ def _dev_profile_dict(profile):
         "codeforces_max_rank": profile.codeforces_max_rank,
         "codeforces_contests": profile.codeforces_contests,
         "codeforces_solved_count": profile.codeforces_solved_count,
+        "codeforces_recent_unique_solved": profile.codeforces_solved_count,
         "codechef_username": profile.codechef_username,
         "codechef_rating": profile.codechef_rating,
         "codechef_highest_rating": profile.codechef_highest_rating,
@@ -437,6 +534,9 @@ def _dev_profile_dict(profile):
 
 
 def _project_dict(project):
+    status = getattr(project, "verification_status", None)
+    if not status:
+        status = "TPC_VERIFIED" if project.verified else "UNVERIFIED"
     return {
         "id": str(project.id),
         "student_id": str(project.student_id),
@@ -449,6 +549,10 @@ def _project_dict(project):
         "complexity_score": project.complexity_score,
         "verified": project.verified,
         "verification_source": project.verification_source,
+        "verification_status": status,
+        "verified_by": getattr(project, "verified_by", None),
+        "verified_at": str(project.verified_at) if getattr(project, "verified_at", None) else None,
+        "verification_note": getattr(project, "verification_note", None),
         "created_at": str(project.created_at) if project.created_at else None,
     }
 
@@ -465,6 +569,9 @@ def _internship_dict(internship):
         "description": internship.description,
         "tech_stack": internship.tech_stack or [],
         "verification_status": internship.verification_status,
+        "verified_by": getattr(internship, "verified_by", None),
+        "verified_at": str(internship.verified_at) if getattr(internship, "verified_at", None) else None,
+        "verification_note": getattr(internship, "verification_note", None),
         "created_at": str(internship.created_at) if internship.created_at else None,
     }
 

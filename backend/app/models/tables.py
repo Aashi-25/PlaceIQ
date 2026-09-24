@@ -159,20 +159,23 @@ class RiskScore(Base):
     student = relationship("Student", back_populates="risk_scores")
 
 
-# ── Interventions ─────────────────────────────────────────
+# ── Interventions / Readiness Actions ──────────────────────
 class Intervention(Base):
     __tablename__ = "interventions"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     student_id = Column(UUID(as_uuid=True), ForeignKey("students.id"), nullable=False)
-    teacher_id = Column(String(100), nullable=False, comment="Supabase auth user id of the teacher who logged this")
-    type = Column(String(50), nullable=False, comment="e.g. 'counseling', 'parent_meeting', 'academic_support'")
+    teacher_id = Column(String(100), nullable=False, comment="Supabase auth user id / coordinator who logged this")
+    type = Column(String(50), nullable=False, comment="Readiness action type e.g. APTITUDE_REMEDIATION, DSA_PRACTICE")
     description = Column(Text, nullable=True)
     scheduled_date = Column(Date, nullable=True)
     status = Column(String(20), default="planned", comment="planned / in_progress / completed / cancelled")
     created_at = Column(DateTime, server_default=func.now())
 
     student = relationship("Student", back_populates="interventions")
+
+
+ReadinessAction = Intervention  # Domain-aligned alias for PlaceIQ readiness action plans
 
 
 # ── Alerts ────────────────────────────────────────────────

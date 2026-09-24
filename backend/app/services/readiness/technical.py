@@ -8,7 +8,7 @@ Technical readiness does NOT use 10th/12th marks as capability indicators.
 """
 from typing import Any
 
-from app.services.readiness.config import TECHNICAL_WEIGHTS, CONFIDENCE_THRESHOLDS
+from app.services.readiness.config import TECHNICAL_WEIGHTS, CONFIDENCE_THRESHOLDS, MIN_EVIDENCE_COVERAGE_THRESHOLD
 
 
 def compute(
@@ -119,49 +119,33 @@ def compute(
             "source": None,
         })
 
-    total_score, _ = _weighted_score(components)
+    total_score, available_weight = _weighted_score(components)
+    total_configured_weight = sum(TECHNICAL_WEIGHTS.values())
+    evidence_coverage = round((available_weight / total_configured_weight) * 100) if total_configured_weight else 0.0
+
+    if total_score is None or available_count == 0:
+        status = "UNAVAILABLE"
+    elif evidence_coverage < MIN_EVIDENCE_COVERAGE_THRESHOLD:
+        status = "PARTIAL"
+    else:
+        status = "HEURISTIC"
+
     confidence = _confidence(available_count)
 
     return {
-        "status": "HEURISTIC",
+        "status": status,
         "score": total_score,
         "confidence": confidence,
+        "evidence_coverage": evidence_coverage,
         "components": components,
         "label": "Technical Readiness Indicator",
     }
 
 
-# Reuse scoring helpers from product track
-def _score_projects(projects):
-    if not projects:
-        return None
-    count = len(projects)
-    if count == 0:
-        return None
-    count_signal = min(1.0, count / 5)
-    types = {p.get("project_type", "OTHER") for p in projects}
-    diversity_signal = min(1.0, len(types) / 3)
-    deployed = sum(1 for p in projects if p.get("live_url"))
-    deployed_signal = min(1.0, deployed / 2)
-    has_code = sum(1 for p in projects if p.get("github_url"))
-    code_signal = min(1.0, has_code / 3)
-    return min(100.0, count_signal * 30 + diversity_signal * 20 + deployed_signal * 30 + code_signal * 20)
-
-
-def _score_internships(internships):
-    if not internships:
-        return None
-    count = len(internships)
-    if count == 0:
-        return None
-    count_signal = min(1.0, count / 2)
-    total_months = sum(i.get("duration_months") or 0 for i in internships)
-    duration_signal = min(1.0, total_months / 6)
-    all_tech = set()
-    for i in internships:
-        all_tech.update(i.get("tech_stack") or [])
-    tech_signal = min(1.0, len(all_tech) / 4)
-    return min(100.0, count_signal * 40 + duration_signal * 35 + tech_signal * 25)
+from app.services.readiness.evidence_scoring import (
+    score_projects_portfolio as _score_projects,
+    score_internships_portfolio as _score_internships,
+)
 
 
 def _score_cs_fundamentals(assessment):

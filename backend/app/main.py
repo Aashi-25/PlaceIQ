@@ -12,60 +12,39 @@ This file does three things:
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
-from app.auth import require_role
-from fastapi import Depends
-from app.routers import placement, student
+from app.config import settings
+from app.routers import auth_router, placement, student
 import app.models.placement
 import app.models.tables  # noqa: F401
-
-from app.routers import (
-    auth_router,
-    students,
-    attendance,
-    marks,
-    fees,
-    risk_scores,
-    interventions,
-    alerts,
-    validation,
-)
-
-# Schema updates are explicit: python -m app.migrate.
 
 # ── App setup ─────────────────────────────────────────────
 app = FastAPI(
     title="PlaceIQ API",
     description="Placement Prediction & Readiness System",
-    version="0.1.0",
+    version="0.2.0",
 )
 
-# ── CORS ──────────────────────────────────────────────────
-# WHY: The React app runs on localhost:5173 (Vite default).
-# Without CORS, the browser blocks cross-origin requests from
-# the frontend to this API on localhost:8000.
-#
-# In production, replace "*" origins with your actual domain.
+# ── CORS (Environment-Driven) ─────────────────────────────
+allowed_origins = [origin.strip() for origin in settings.ALLOWED_ORIGINS.split(",") if origin.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",   # Vite dev server
-        "http://localhost:3000",   # fallback if port changes
-    ],
-    allow_credentials=True,        # allow cookies/auth headers
-    allow_methods=["*"],           # allow all HTTP methods
-    allow_headers=["*"],           # allow all headers (including Authorization)
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
-# ── Register routers ─────────────────────────────────────
-# Each router is defined in app/routers/ and handles a group of endpoints.
-# The prefix in each router file (e.g. "/students") becomes the URL path.
+# ── Register active PlaceIQ routers ───────────────────────
 app.include_router(auth_router.router)
 app.include_router(placement.router)
 app.include_router(student.router)
-# Legacy data remains available only to administrators; new clients use /api.
-for legacy in (students, attendance, marks, fees, risk_scores, interventions, alerts, validation):
-    app.include_router(legacy.router, dependencies=[Depends(require_role("ADMIN"))], include_in_schema=False)
+
+# Administrative student management (restricted strictly to ADMIN)
+from app.auth import require_role
+from fastapi import Depends
+from app.routers import students
+app.include_router(students.router, dependencies=[Depends(require_role("ADMIN"))], include_in_schema=False)
 
 
 # ── Health check ──────────────────────────────────────────

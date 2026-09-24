@@ -8,7 +8,7 @@ Does NOT pretend to be ML prediction — clearly labeled HEURISTIC.
 """
 from typing import Any
 
-from app.services.readiness.config import PRODUCT_WEIGHTS, CONFIDENCE_THRESHOLDS
+from app.services.readiness.config import PRODUCT_WEIGHTS, CONFIDENCE_THRESHOLDS, MIN_EVIDENCE_COVERAGE_THRESHOLD
 
 
 def compute(
@@ -145,79 +145,33 @@ def compute(
             "source": None,
         })
 
-    total_score, _ = _weighted_score(components)
+    total_score, available_weight = _weighted_score(components)
+    total_configured_weight = sum(PRODUCT_WEIGHTS.values())
+    evidence_coverage = round((available_weight / total_configured_weight) * 100) if total_configured_weight else 0.0
+
+    if total_score is None or available_count == 0:
+        status = "UNAVAILABLE"
+    elif evidence_coverage < MIN_EVIDENCE_COVERAGE_THRESHOLD:
+        status = "PARTIAL"
+    else:
+        status = "HEURISTIC"
+
     confidence = _confidence(available_count)
 
     return {
-        "status": "HEURISTIC",
+        "status": status,
         "score": total_score,
         "confidence": confidence,
+        "evidence_coverage": evidence_coverage,
         "components": components,
         "label": "Product Readiness Indicator",
     }
 
 
-def _score_projects(projects: list[dict] | None) -> float | None:
-    """Score project portfolio quality."""
-    if not projects:
-        return None
-
-    count = len(projects)
-    if count == 0:
-        return None
-
-    # More projects = better, but with diminishing returns (cap at 5)
-    count_signal = min(1.0, count / 5)
-
-    # Diversity of project types
-    types = {p.get("project_type", "OTHER") for p in projects}
-    diversity_signal = min(1.0, len(types) / 3)
-
-    # Projects with live URLs show deployment capability
-    deployed = sum(1 for p in projects if p.get("live_url"))
-    deployed_signal = min(1.0, deployed / 2)
-
-    # Projects with GitHub show code availability
-    has_code = sum(1 for p in projects if p.get("github_url"))
-    code_signal = min(1.0, has_code / 3)
-
-    score = (
-        count_signal * 30 +
-        diversity_signal * 20 +
-        deployed_signal * 30 +
-        code_signal * 20
-    )
-    return min(100.0, score)
-
-
-def _score_internships(internships: list[dict] | None) -> float | None:
-    """Score internship experience."""
-    if not internships:
-        return None
-
-    count = len(internships)
-    if count == 0:
-        return None
-
-    # Count signal (1 internship is good, 2+ is great)
-    count_signal = min(1.0, count / 2)
-
-    # Total duration in months
-    total_months = sum(i.get("duration_months") or 0 for i in internships)
-    duration_signal = min(1.0, total_months / 6)
-
-    # Tech stack diversity
-    all_tech = set()
-    for i in internships:
-        all_tech.update(i.get("tech_stack") or [])
-    tech_signal = min(1.0, len(all_tech) / 4)
-
-    score = (
-        count_signal * 40 +
-        duration_signal * 35 +
-        tech_signal * 25
-    )
-    return min(100.0, score)
+from app.services.readiness.evidence_scoring import (
+    score_projects_portfolio as _score_projects,
+    score_internships_portfolio as _score_internships,
+)
 
 
 def _score_cs_fundamentals(assessment: dict[str, Any] | None) -> float | None:

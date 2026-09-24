@@ -29,6 +29,14 @@ const types = {
     "Recruitment rounds",
     "roll_no,company_name,role_name,visit_date,round_name,round_order,appeared,status",
   ],
+  "skill-assessments": [
+    "Skill assessments (DSA, DBMS, OS, Networks, OOP, System Design, Aptitude, Reasoning)",
+    "roll_no,dsa_score,dbms_score,os_score,cn_score,oop_score,system_design_score,aptitude_score,reasoning_score,assessment_source,assessed_at",
+  ],
+  "mock-assessments": [
+    "Mock assessments & practice tests",
+    "roll_no,dsa_score,aptitude_score,reasoning_score,assessment_source,assessed_at",
+  ],
 };
 export default function UploadData() {
   const { role } = useAuth();

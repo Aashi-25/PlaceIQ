@@ -180,11 +180,38 @@ function PlatformHandles({ revision, onSave }) {
             </button>
           </div>
           {msg && <p className="text-xs font-bold text-emerald-700 mt-3">{msg}</p>}
+
+          {/* Sync Cooldown Notice */}
+          {data?.exists && data.last_synced_at && (
+            <div className="mt-3 flex items-center gap-2 text-xs text-stone-500">
+              <span className="w-1.5 h-1.5 rounded-full bg-stone-400" />
+              <span>
+                Last synced: {Math.max(0, Math.floor((Date.now() - new Date(data.last_synced_at).getTime()) / 60000))}m ago
+              </span>
+              {Date.now() - new Date(data.last_synced_at).getTime() < 300000 ? (
+                <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full text-[10px] font-bold border border-amber-200">
+                  Cooldown active (5m interval) — Next refresh in {Math.ceil((300000 - (Date.now() - new Date(data.last_synced_at).getTime())) / 60000)}m
+                </span>
+              ) : (
+                <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full text-[10px] font-bold border border-emerald-200">
+                  Ready to refresh
+                </span>
+              )}
+            </div>
+          )}
+
           {syncResult && !syncResult.error && (
             <div className="mt-4 p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-2.5">
-              <p className="text-xs font-bold uppercase tracking-wider text-stone-500">Live Sync Results</p>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                  Public Profile Sync Provenance
+                </p>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-stone-200/80 text-stone-600">
+                  Auto-Synced Public Profiles (Self-Declared)
+                </span>
+              </div>
               {Object.entries(syncResult).map(([platform, result]) => (
-                <div key={platform} className="flex flex-wrap items-center gap-2 py-1 border-b border-stone-100 last:border-none">
+                <div key={platform} className="flex flex-wrap items-center gap-2 py-1.5 border-b border-stone-100 last:border-none">
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
                     result.status === "SUCCESS"
                       ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
@@ -194,16 +221,25 @@ function PlatformHandles({ revision, onSave }) {
                   }`}>
                     {result.status}
                   </span>
+                  {result.source && (
+                    <span className="px-1.5 py-0.5 rounded bg-stone-200/70 text-[9px] font-mono font-bold text-stone-600">
+                      {result.source}
+                    </span>
+                  )}
                   <span className="text-xs font-extrabold capitalize text-stone-900">{platform}:</span>
                   <span className="text-xs text-stone-600 font-medium">
                     {result.rating ? `Rating: ${result.rating}${result.rank ? ` (${result.rank})` : ""}` : ""}
                     {result.total_solved != null ? ` • ${result.total_solved} solved (E:${result.easy || 0} M:${result.medium || 0} H:${result.hard || 0})` : ""}
+                    {result.recent_unique_solved != null ? ` • ${result.recent_unique_solved} recent solved` : ""}
                     {result.public_repos != null ? ` • ${result.public_repos} repos` : ""}
                     {result.note ? ` • ${result.note}` : ""}
                     {result.message ? ` — ${result.message}` : ""}
                   </span>
                 </div>
               ))}
+              <p className="text-[10px] text-stone-400 italic pt-1">
+                * Note: Public profile sync extracts open statistics; account ownership remains self-declared.
+              </p>
             </div>
           )}
           {syncResult?.error && (
@@ -213,9 +249,14 @@ function PlatformHandles({ revision, onSave }) {
           {/* Show synced stats if available */}
           {data?.exists && data.last_synced_at && (
             <div className="mt-5 pt-4 border-t border-stone-100">
-              <p className="text-xs font-bold uppercase tracking-wider text-stone-400 mb-3">
-                Last synced: {new Date(data.last_synced_at).toLocaleString()}
-              </p>
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-stone-400">
+                  Last synced: {new Date(data.last_synced_at).toLocaleString()}
+                </p>
+                <span className="text-[10px] font-semibold text-stone-400">
+                  Provenance: Public APIs / Self-Declared Handles
+                </span>
+              </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {data.leetcode_username && (
                   <StatCard label="LeetCode" stats={[
@@ -232,7 +273,7 @@ function PlatformHandles({ revision, onSave }) {
                     ["Max Rating", data.codeforces_max_rating],
                     ["Rank", data.codeforces_rank],
                     ["Contests", data.codeforces_contests],
-                    ["Solved", data.codeforces_solved_count],
+                    ["Recent Solved (100 subs)", data.codeforces_recent_unique_solved ?? data.codeforces_solved_count],
                   ]} />
                 )}
                 {data.codechef_username && (

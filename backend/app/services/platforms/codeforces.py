@@ -130,14 +130,21 @@ async def fetch_profile(handle: str, force_refresh: bool = False) -> dict[str, A
                 "codeforces_rank": user.get("rank"),
                 "codeforces_max_rank": user.get("maxRank"),
                 "codeforces_contests": contests,
-                "codeforces_solved_count": len(solved_problems),
+                "codeforces_recent_unique_solved": len(solved_problems),
+                "codeforces_solved_count": len(solved_problems),  # Backward compatibility
+                "sync_source": "OFFICIAL_API",
+                "ownership_status": "SELF_DECLARED",
                 # Clean summary payload for sync response
                 "summary": {
                     "rating": user.get("rating"),
                     "max_rating": user.get("maxRating"),
                     "rank": user.get("rank"),
                     "rated_contests": contests,
+                    "recent_unique_solved": len(solved_problems),
                     "solved_count": len(solved_problems),
+                    "note": f"{len(solved_problems)} solved in recent 100 submissions",
+                    "sync_source": "OFFICIAL_API",
+                    "ownership_status": "SELF_DECLARED",
                 },
                 "raw_data": {
                     "user": user,

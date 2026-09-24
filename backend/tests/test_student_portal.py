@@ -277,8 +277,18 @@ def test_platform_sync_mocked(auth_client, student_data, monkeypatch):
     assert res.status_code == 200
     sync_results = res.json()["results"]
     assert sync_results["leetcode"]["status"] == "SUCCESS"
+    assert sync_results["leetcode"]["source"] == "PUBLIC_GRAPHQL"
     assert sync_results["codeforces"]["status"] == "SUCCESS"
+    assert sync_results["codeforces"]["source"] == "OFFICIAL_API"
+    assert sync_results["codeforces"]["ownership_status"] == "SELF_DECLARED"
     assert sync_results["github"]["status"] == "SUCCESS"
+    assert sync_results["github"]["source"] == "OFFICIAL_API"
+
+    # Immediate second sync should be rejected with 429 Cooldown
+    res_cooldown = client.post("/api/student/platforms/sync")
+    assert res_cooldown.status_code == 429
+    assert "cooldown" in res_cooldown.json()["detail"].lower()
+    assert "retry-after" in res_cooldown.headers
 
 
 # ── 6. Normalization & Readiness Indicators ──────────────────
@@ -331,7 +341,7 @@ def test_readiness_engines_isolation_and_components():
     assert service["confidence"] in ("HIGH", "MEDIUM")
     assert len(service["components"]) > 0
 
-    # Product readiness with empty evidence returns low confidence
+    # Product readiness with empty evidence returns UNAVAILABLE or PARTIAL and low confidence
     product_empty = product_track.compute(
         competitive_coding={"score": None},
         github_evidence={"score": None},
@@ -340,8 +350,9 @@ def test_readiness_engines_isolation_and_components():
         skill_assessment=None,
         oa_clearance_rate=None,
     )
-    assert product_empty["status"] == "HEURISTIC"
+    assert product_empty["status"] in ("UNAVAILABLE", "PARTIAL")
     assert product_empty["confidence"] == "LOW"
+    assert product_empty["evidence_coverage"] == 0.0
 
     # Technical readiness does NOT depend on 10th/12th marks
     tech = technical.compute(
@@ -351,8 +362,9 @@ def test_readiness_engines_isolation_and_components():
         internships=[],
         skill_assessment={"dsa_score": 80.0},
     )
-    assert tech["status"] == "HEURISTIC"
+    assert tech["status"] in ("HEURISTIC", "PARTIAL")
     assert tech["score"] is not None
+    assert tech["evidence_coverage"] > 0
     assert any(c["name"] == "DSA / Competitive Coding" for c in tech["components"])
 
 
@@ -546,13 +558,108 @@ def test_url_extractor_and_radar_skills(auth_client, student_data):
     radar = data["radar_skills"]
     assert len(radar) == 6
     axes = [r["axis"] for r in radar]
-    assert "Competitive Coding" in axes
-    assert "Core CS" in axes
+    assert "DSA / Competitive Coding" in axes
+    assert "CS Fundamentals" in axes
     assert "Project Depth" in axes
-    assert "Git & Repos" in axes
-    assert "OA & Aptitude" in axes
-    assert "Academics" in axes
+    assert "Engineering Evidence" in axes
+    assert "Assessment Performance" in axes
+    assert "Academic Foundation" in axes
     for r in radar:
-        assert 0.0 <= r["score"] <= 100.0
+        assert "available" in r
+        if r["available"]:
+            assert 0.0 <= r["score"] <= 100.0
+        else:
+            assert r["score"] is None
+            assert isinstance(r["label"], str) and len(r["label"]) > 0
+
+
+def test_evidence_verification_workflow_and_scoring(auth_client, student_data):
+    s1, _ = student_data
+    client, identity = auth_client
+    identity["student_id"] = str(s1.id)
+    identity["role"] = "STUDENT"
+
+    # 1. Student creates a project and an internship
+    res_p = client.post("/api/student/projects", json={
+        "title": "Distributed Task Queue",
+        "description": "Built using FastAPI, Redis, PostgreSQL, and Docker with JWT authentication.",
+        "project_type": "BACKEND",
+        "github_url": "https://github.com/alex/task-queue",
+        "live_url": "https://queue.alex.dev",
+        "tech_stack": ["FastAPI", "Redis", "PostgreSQL", "Docker", "JWT"],
+    })
+    assert res_p.status_code == 201
+    project_id = res_p.json()["id"]
+    assert res_p.json()["verification_status"] == "UNVERIFIED"
+
+    res_i = client.post("/api/student/internships", json={
+        "company_name": "Acme Tech",
+        "role": "Software Engineering Intern",
+        "duration_months": 3.0,
+        "description": "Worked on backend microservices and databases.",
+        "tech_stack": ["Python", "Docker", "PostgreSQL"],
+    })
+    assert res_i.status_code == 201
+    internship_id = res_i.json()["id"]
+    assert res_i.json()["verification_status"] == "UNVERIFIED"
+
+    # 2. Student cannot access TPC verification endpoint (403)
+    res_hack = client.put(f"/api/tpc/students/{s1.id}/projects/{project_id}/verification", json={
+        "status": "TPC_VERIFIED"
+    })
+    assert res_hack.status_code == 403
+
+    # 3. TPC Coordinator reviews and verifies evidence
+    identity["role"] = "TPC_COORDINATOR"
+    res_ev = client.get(f"/api/tpc/students/{s1.id}/evidence")
+    assert res_ev.status_code == 200
+    assert len(res_ev.json()["projects"]) >= 1
+
+    # Verify project
+    res_v_proj = client.put(f"/api/tpc/students/{s1.id}/projects/{project_id}/verification", json={
+        "status": "TPC_VERIFIED",
+        "note": "Verified GitHub repo commits and deployment URL.",
+        "complexity_score": 85.0,
+    })
+    assert res_v_proj.status_code == 200
+    v_proj = res_v_proj.json()
+    assert v_proj["verification_status"] == "TPC_VERIFIED"
+    assert v_proj["verified"] is True
+    assert v_proj["verified_by"] is not None
+    assert v_proj["verification_note"] == "Verified GitHub repo commits and deployment URL."
+
+    # Verify internship
+    res_v_int = client.put(f"/api/tpc/students/{s1.id}/internships/{internship_id}/verification", json={
+        "status": "VERIFIED",
+        "note": "Offer letter and certificate checked.",
+    })
+    assert res_v_int.status_code == 200
+    v_int = res_v_int.json()
+    assert v_int["verification_status"] == "VERIFIED"
+
+    # 4. Verification weighting tests
+    from app.services.readiness.evidence_scoring import (
+        score_projects_portfolio,
+        score_internships_portfolio,
+    )
+    unverified_proj = [{
+        "title": "Trivial Todo",
+        "project_type": "FRONTEND",
+        "tech_stack": ["HTML", "CSS"],
+        "verification_status": "UNVERIFIED",
+    }]
+    verified_deep_proj = [{
+        "title": "Distributed DB",
+        "project_type": "SYSTEMS",
+        "github_url": "https://github.com/...",
+        "live_url": "https://...",
+        "tech_stack": ["Go", "Raft", "Docker"],
+        "verification_status": "TPC_VERIFIED",
+        "complexity_score": 90.0,
+    }]
+    score_unverified = score_projects_portfolio(unverified_proj)
+    score_verified = score_projects_portfolio(verified_deep_proj)
+    assert score_verified > score_unverified * 2.0  # Verified deep project heavily outperforms unverified
+
 
 

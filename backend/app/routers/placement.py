@@ -7,11 +7,19 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
+from datetime import datetime, timezone
 from app.auth import get_current_user, require_role
 from app.db import get_db
 from app.models.tables import Student, AuditLog, Intervention
-from app.models.placement import Company, CompanyCriteria, CompanyVisit, RecruitmentRoundResult, ImportRun, Profile
-from app.schemas.placement import CriteriaInput, ActionInput, ProfileUpdate
+from app.models.placement import (
+    Company, CompanyCriteria, CompanyVisit, RecruitmentRoundResult, ImportRun, Profile,
+    StudentProject, StudentInternship, StudentDeveloperProfile,
+)
+from app.schemas.placement import (
+    CriteriaInput, ActionInput, ProfileUpdate,
+    ProjectVerificationInput, InternshipVerificationInput,
+)
+from app.routers.student import _project_dict, _internship_dict, _dev_profile_dict
 from app.services.ingestion import parse_file, ingest, criteria_dict, company_key
 from app.services.diagnosis import student_dict, company_catalog, diagnosis, UNAVAILABLE
 from app.services.eligibility import evaluate, lockout
@@ -267,3 +275,75 @@ def update_profile(profile_id: UUID, data: ProfileUpdate, db: Session = Depends(
         db.rollback()
         raise HTTPException(409, "Student already linked to another profile")
     return {"id": str(profile.id), "role": profile.role, "student_id": str(student_id) if student_id else None}
+
+
+# ── TPC Evidence & Verification Endpoints ──────────────────
+
+@router.get("/tpc/students/{student_id}/evidence")
+def student_evidence(student_id: UUID, db: Session = Depends(get_db), user=Depends(staff)):
+    """TPC/Mentor/Admin inspects student submitted technical evidence."""
+    student = db.get(Student, student_id)
+    if student is None:
+        raise HTTPException(404, "Student not found")
+    projects = db.query(StudentProject).filter_by(student_id=student_id).order_by(StudentProject.created_at.desc()).all()
+    internships = db.query(StudentInternship).filter_by(student_id=student_id).order_by(StudentInternship.created_at.desc()).all()
+    dev_profile = db.query(StudentDeveloperProfile).filter_by(student_id=student_id).first()
+    return {
+        "student_id": str(student_id),
+        "projects": [_project_dict(p) for p in projects],
+        "internships": [_internship_dict(i) for i in internships],
+        "developer_profile": _dev_profile_dict(dev_profile) if dev_profile else None,
+    }
+
+
+@router.put("/tpc/students/{student_id}/projects/{project_id}/verification")
+def verify_project(
+    student_id: UUID,
+    project_id: UUID,
+    data: ProjectVerificationInput,
+    db: Session = Depends(get_db),
+    user=Depends(staff),
+):
+    """TPC/Mentor/Admin updates project verification status and optional complexity."""
+    project = db.get(StudentProject, project_id)
+    if project is None or project.student_id != student_id:
+        raise HTTPException(404, "Project not found for this student")
+
+    project.verification_status = data.status
+    project.verified = (data.status in ("TPC_VERIFIED", "AUTO_VERIFIED"))
+    project.verification_source = f"TPC:{user.get('role', 'COORDINATOR')}"
+    project.verified_by = user.get("email") or str(user["id"])
+    project.verified_at = datetime.now(timezone.utc)
+    project.verification_note = data.note
+    if data.complexity_score is not None:
+        project.complexity_score = data.complexity_score
+
+    audit(db, user, f"verify_project:{data.status}", "student_project", project.id)
+    db.commit()
+    db.refresh(project)
+    return _project_dict(project)
+
+
+@router.put("/tpc/students/{student_id}/internships/{internship_id}/verification")
+def verify_internship(
+    student_id: UUID,
+    internship_id: UUID,
+    data: InternshipVerificationInput,
+    db: Session = Depends(get_db),
+    user=Depends(staff),
+):
+    """TPC/Mentor/Admin updates internship verification status and review note."""
+    internship = db.get(StudentInternship, internship_id)
+    if internship is None or internship.student_id != student_id:
+        raise HTTPException(404, "Internship not found for this student")
+
+    internship.verification_status = data.status
+    internship.verified_by = user.get("email") or str(user["id"])
+    internship.verified_at = datetime.now(timezone.utc)
+    internship.verification_note = data.note
+
+    audit(db, user, f"verify_internship:{data.status}", "student_internship", internship.id)
+    db.commit()
+    db.refresh(internship)
+    return _internship_dict(internship)
+

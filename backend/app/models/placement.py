@@ -139,9 +139,14 @@ class StudentProject(Base):
     complexity_score = Column(Float)
     verified = Column(Boolean, nullable=False, default=False)
     verification_source = Column(String(50))
+    verification_status = Column(String(20), nullable=False, default="UNVERIFIED")
+    verified_by = Column(String(100))
+    verified_at = Column(DateTime)
+    verification_note = Column(String(1000))
     created_at = Column(DateTime, server_default=func.now())
     __table_args__ = (
         CheckConstraint("project_type IN ('FULL_STACK','BACKEND','FRONTEND','ML','AI','MOBILE','SYSTEMS','OTHER')"),
+        CheckConstraint("verification_status IN ('UNVERIFIED','AUTO_VERIFIED','TPC_VERIFIED','REJECTED')"),
     )
 
 
@@ -157,6 +162,9 @@ class StudentInternship(Base):
     description = Column(String(5000))
     tech_stack = Column(JSON, nullable=False, default=list)
     verification_status = Column(String(20), nullable=False, default="UNVERIFIED")
+    verified_by = Column(String(100))
+    verified_at = Column(DateTime)
+    verification_note = Column(String(1000))
     created_at = Column(DateTime, server_default=func.now())
     __table_args__ = (
         CheckConstraint("verification_status IN ('UNVERIFIED','VERIFIED','REJECTED')"),

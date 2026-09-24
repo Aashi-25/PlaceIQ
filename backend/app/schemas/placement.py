@@ -54,9 +54,28 @@ class RoundInput(StrictModel):
     status: Literal["CLEARED", "NOT_CLEARED", "ABSENT", "PENDING"]
 
 
+READINESS_ACTION_TYPES = Literal[
+    "APTITUDE_REMEDIATION",
+    "DSA_PRACTICE",
+    "MOCK_INTERVIEW",
+    "PROJECT_REVIEW",
+    "BACKLOG_CLEARANCE",
+    "COMPANY_TARGETING",
+    "OFF_CAMPUS_ROUTE",
+    "CS_FUNDAMENTALS_REVISION",
+    "aptitude",
+    "coding",
+    "backlog",
+    "mock_interview",
+    "project_mentoring",
+    "company_targeting",
+    "off_campus",
+]
+
+
 class ActionInput(StrictModel):
     student_ids: list[str] = Field(min_length=1, max_length=500)
-    type: Literal["aptitude", "coding", "backlog", "mock_interview", "project_mentoring", "company_targeting", "off_campus"]
+    type: READINESS_ACTION_TYPES
     description: str = Field(min_length=1, max_length=5000)
     scheduled_date: date | None = None
 
@@ -64,3 +83,29 @@ class ActionInput(StrictModel):
 class ProfileUpdate(StrictModel):
     role: Literal["STUDENT", "TPC_COORDINATOR", "MENTOR", "ADMIN"]
     student_id: str | None = None
+
+
+class ProjectVerificationInput(StrictModel):
+    status: Literal["UNVERIFIED", "AUTO_VERIFIED", "TPC_VERIFIED", "REJECTED"]
+    note: str | None = Field(default=None, max_length=1000)
+    complexity_score: float | None = Field(default=None, ge=0, le=100)
+
+
+class InternshipVerificationInput(StrictModel):
+    status: Literal["UNVERIFIED", "VERIFIED", "REJECTED"]
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class SkillAssessmentInput(StrictModel):
+    roll_no: str = Field(min_length=1, max_length=100)
+    dsa_score: float | None = Field(default=None, ge=0, le=100)
+    dbms_score: float | None = Field(default=None, ge=0, le=100)
+    os_score: float | None = Field(default=None, ge=0, le=100)
+    cn_score: float | None = Field(default=None, ge=0, le=100)
+    oop_score: float | None = Field(default=None, ge=0, le=100)
+    system_design_score: float | None = Field(default=None, ge=0, le=100)
+    aptitude_score: float | None = Field(default=None, ge=0, le=100)
+    reasoning_score: float | None = Field(default=None, ge=0, le=100)
+    assessment_source: str = Field(default="INSTITUTIONAL_ASSESSMENT", max_length=100)
+    assessed_at: date | None = None
+
