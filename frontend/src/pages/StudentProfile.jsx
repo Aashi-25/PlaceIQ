@@ -319,6 +319,20 @@ function ProjectsSection({ revision, onSave }) {
   const { data: projects, loading, error } = useResource("/api/student/projects", revision);
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState(null);
+  const [checkingId, setCheckingId] = useState(null);
+  const [auditResults, setAuditResults] = useState({});
+
+  const handleTestProject = async (projectId) => {
+    setCheckingId(projectId);
+    try {
+      const res = await api.post(`/api/student/projects/${projectId}/auto-check`);
+      setAuditResults((prev) => ({ ...prev, [projectId]: res.data.report }));
+    } catch (e) {
+      alert(e.response?.data?.detail || "Link verification failed");
+    } finally {
+      setCheckingId(null);
+    }
+  };
 
   return (
     <Card title="Projects">
@@ -343,7 +357,30 @@ function ProjectsSection({ revision, onSave }) {
                   <div className="flex gap-3 mt-2 text-xs">
                     {p.github_url && <a href={p.github_url} target="_blank" rel="noreferrer" className="text-emerald-700 font-bold">GitHub</a>}
                     {p.live_url && <a href={p.live_url} target="_blank" rel="noreferrer" className="text-emerald-700 font-bold">Live</a>}
+                    <button
+                      disabled={checkingId === p.id}
+                      onClick={() => handleTestProject(p.id)}
+                      className="text-sky-700 hover:text-sky-900 font-bold flex items-center gap-1 disabled:opacity-50"
+                    >
+                      {checkingId === p.id ? "Auditing links..." : "Test Links ⚡"}
+                    </button>
                   </div>
+                  {auditResults[p.id] && (
+                    <div className="mt-2 text-[11px] p-2 rounded-lg bg-stone-50 border border-stone-200 text-stone-700 space-y-0.5 max-w-md">
+                      <p>
+                        <strong>Live URL:</strong>{" "}
+                        {auditResults[p.id].live_url_check?.is_live
+                          ? `🟢 Active (${auditResults[p.id].live_url_check.response_time_ms}ms)`
+                          : `🔴 ${auditResults[p.id].live_url_check?.reason}`}
+                      </p>
+                      <p>
+                        <strong>GitHub:</strong>{" "}
+                        {auditResults[p.id].github_check?.exists
+                          ? `🟢 Valid repository (${auditResults[p.id].github_check.primary_language || 'Code'})`
+                          : `⚪ ${auditResults[p.id].github_check?.reason}`}
+                      </p>
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${p.verified ? "bg-emerald-100 text-emerald-700" : "bg-stone-100 text-stone-500"}`}>

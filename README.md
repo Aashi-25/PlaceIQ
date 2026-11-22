@@ -12,7 +12,7 @@ PlaceIQ is built around a fundamental product principle:
 
 ---
 
-## 5-Layer System Architecture
+## 5-Layer System Architectu
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────┐

@@ -13,7 +13,7 @@ This file does three things:
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.routers import auth_router, placement, student
+from app.routers import auth_router, placement, student, chatbot
 import app.models.placement
 import app.models.tables  # noqa: F401
 
@@ -39,6 +39,7 @@ app.add_middleware(
 app.include_router(auth_router.router)
 app.include_router(placement.router)
 app.include_router(student.router)
+app.include_router(chatbot.router)
 
 # Administrative student management (restricted strictly to ADMIN)
 from app.auth import require_role

@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.auth import require_role
@@ -23,6 +24,7 @@ from app.schemas.student import (
     InternshipCreate, InternshipUpdate,
 )
 from app.services.diagnosis import diagnosis, student_dict, company_catalog
+from app.services.readiness.interview_readiness import compute_interview_readiness
 from app.services.eligibility import evaluate, lockout
 from app.services.platforms import leetcode, codeforces, codechef, github
 from app.services.platforms.url_parser import extract_platform_handle
@@ -33,6 +35,8 @@ from app.services.readiness import service_track, product_track, technical
 from app.ml.predict import predict_oa_readiness
 from app.services.explainability.shap_service import explain_oa_prediction
 from app.services.counterfactual.counterfactual_engine import generate_counterfactuals
+from app.services.verification.project_verifier import auto_verify_project
+from app.services.pdf.dossier_generator import build_dossier_pdf
 
 router = APIRouter(prefix="/api/student", tags=["Student portal"])
 
@@ -58,6 +62,22 @@ def _student_id(student: Student) -> UUID:
 @router.get("/me")
 def me(student=Depends(linked_student)):
     return student_dict(student)
+
+
+@router.get("/export-pdf")
+def export_pdf(student=Depends(linked_student), db: Session = Depends(get_db)):
+    """Generate and download personal Placement Readiness Dossier PDF."""
+    pdf_bytes = build_dossier_pdf(db, student)
+    safe_name = "".join(c for c in (student.name or "student") if c.isalnum() or c in (" ", "_")).strip().replace(" ", "_")
+    filename = f"PlaceIQ_Dossier_{safe_name}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Access-Control-Expose-Headers": "Content-Disposition",
+        },
+    )
 
 
 @router.get("/dashboard")
@@ -194,6 +214,64 @@ def oa_readiness(
         pred["explanation"] = explain_oa_prediction(db, student.id, target_track=target_track, company_id=company_id)
         pred["counterfactuals"] = generate_counterfactuals(db, student.id, target_track=target_track, company_id=company_id).get("recommendations", [])
     return pred
+
+
+@router.get("/interview-readiness")
+def interview_readiness(student=Depends(linked_student), db: Session = Depends(get_db)):
+    """
+    Gate 3 — Technical Interview Readiness Index.
+
+    Computes a transparent weighted index (not a black-box probability) using
+    three layers that the OA readiness model ignores:
+      - Layer 1 (40%): Skill Depth — DSA, System Design, OOP, DBMS, OS, CN
+      - Layer 2 (35%): Evidence Depth — project complexity, tech breadth, internship
+      - Layer 3 (25%): Engineering Activity — GitHub activity, competitive coding
+
+    Returns factor contributions (SHAP-style), gaps, and actionable recommendations.
+    """
+    assessment = db.query(StudentSkillAssessment).filter_by(
+        student_id=student.id
+    ).order_by(StudentSkillAssessment.assessed_at.desc()).first()
+
+    projects = db.query(StudentProject).filter_by(student_id=student.id).all()
+    internships = db.query(StudentInternship).filter_by(student_id=student.id).all()
+    dev_profile_obj = db.query(StudentDeveloperProfile).filter_by(student_id=student.id).first()
+
+    assessment_dict = {
+        "dsa_score":           assessment.dsa_score if assessment else None,
+        "system_design_score": assessment.system_design_score if assessment else None,
+        "oop_score":           assessment.oop_score if assessment else None,
+        "dbms_score":          assessment.dbms_score if assessment else None,
+        "os_score":            assessment.os_score if assessment else None,
+        "cn_score":            assessment.cn_score if assessment else None,
+    } if assessment else None
+
+    projects_list = [
+        {
+            "verification_status": p.verification_status,
+            "complexity_score":    p.complexity_score,
+            "tech_stack":          p.tech_stack or [],
+        }
+        for p in projects
+    ]
+
+    internships_list = [
+        {
+            "verification_status": i.verification_status,
+            "duration_months":     i.duration_months,
+            "tech_stack":          i.tech_stack or [],
+        }
+        for i in internships
+    ]
+
+    dev_dict = _dev_profile_dict(dev_profile_obj) if dev_profile_obj else None
+
+    return compute_interview_readiness(
+        skill_assessment=assessment_dict,
+        projects=projects_list,
+        internships=internships_list,
+        dev_profile=dev_dict,
+    )
 
 
 @router.get("/eligibility")
@@ -435,6 +513,21 @@ def delete_project(project_id: UUID, student=Depends(linked_student), db: Sessio
     db.delete(project)
     db.commit()
     return {"deleted": str(project_id)}
+
+
+@router.post("/projects/{project_id}/auto-check")
+def self_check_project(
+    project_id: UUID,
+    student=Depends(linked_student),
+    db: Session = Depends(get_db),
+):
+    """Student can self-inspect their live deployment and GitHub link."""
+    project = _owned_project(db, project_id, student)
+    report = auto_verify_project(project, apply=False, db=db)
+    return {
+        "report": report,
+        "project": _project_dict(project),
+    }
 
 
 def _owned_project(db, project_id, student):

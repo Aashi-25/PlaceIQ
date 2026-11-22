@@ -58,7 +58,7 @@ export default function ProtectedRoute() {
           <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-4 text-xl">⚠️</div>
           <h2 className="text-xl font-extrabold text-stone-900 mb-2">Student Profile Not Linked</h2>
           <p className="text-stone-600 text-sm mb-6">
-            Your account does not have a linked student record yet. Please contact your Training & Placement Coordinator (TPC) to link your account.
+            Your account does not have a linked student record yet. Please contact your Training & Placement Cell (TnP) to link your account.
           </p>
           <button
             onClick={signOut}

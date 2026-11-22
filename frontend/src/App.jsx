@@ -16,6 +16,7 @@ import AdminPanel from "./pages/AdminPanel";
 import Companies from "./pages/Companies";
 import StudentDashboard from "./pages/StudentDashboard";
 import StudentEligibility from "./pages/StudentEligibility";
+import StudentCompanies from "./pages/StudentCompanies";
 import StudentProfile from "./pages/StudentProfile";
 import StudentActions from "./pages/StudentActions";
 
@@ -52,7 +53,7 @@ export default function App() {
           <Route path="/student" element={<Navigate to="/student/dashboard" replace />} />
           <Route path="/student/dashboard" element={<StudentDashboard />} />
           <Route path="/student/eligibility" element={<StudentEligibility />} />
-          <Route path="/student/companies" element={<StudentEligibility />} />
+          <Route path="/student/companies" element={<StudentCompanies />} />
           <Route path="/student/profile" element={<StudentProfile />} />
           <Route path="/student/actions" element={<StudentActions />} />
 

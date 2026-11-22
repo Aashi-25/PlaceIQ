@@ -3,7 +3,7 @@ import io
 import json
 from collections import Counter
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, BackgroundTasks
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -23,6 +23,14 @@ from app.routers.student import _project_dict, _internship_dict, _dev_profile_di
 from app.services.ingestion import parse_file, ingest, criteria_dict, company_key
 from app.services.diagnosis import student_dict, company_catalog, diagnosis, UNAVAILABLE
 from app.services.eligibility import evaluate, lockout
+from app.services.verification.project_verifier import auto_verify_project
+from app.services.pdf.dossier_generator import build_dossier_pdf
+from app.services.readiness.interview_readiness import compute_interview_readiness
+from app.services.notifications.email_service import (
+    notify_action_plan_assigned,
+    notify_project_verified,
+    SENT_EMAILS_LOG,
+)
 
 router = APIRouter(prefix="/api", tags=["PlaceIQ"])
 staff = require_role("ADMIN", "TPC_COORDINATOR", "MENTOR")
@@ -226,16 +234,31 @@ def actions(db: Session = Depends(get_db), user=Depends(get_current_user)):
 
 
 @router.post("/actions", status_code=201)
-def create_actions(data: ActionInput, db: Session = Depends(get_db), user=Depends(staff)):
+def create_actions(data: ActionInput, background_tasks: BackgroundTasks, db: Session = Depends(get_db), user=Depends(staff)):
     try:
         ids = {UUID(value) for value in data.student_ids}
     except ValueError:
         raise HTTPException(422, "Invalid student ID")
-    if db.query(Student).filter(Student.id.in_(ids)).count() != len(ids):
+    students = db.query(Student).filter(Student.id.in_(ids)).all()
+    if len(students) != len(ids):
         raise HTTPException(422, "One or more students do not exist")
-    for student_id in ids:
-        db.add(Intervention(student_id=student_id, teacher_id=user["id"], type=data.type,
-                           description=data.description, scheduled_date=data.scheduled_date, status="planned"))
+    for s in students:
+        db.add(Intervention(student_id=s.id, teacher_id=user["id"], type=data.type,
+                            description=data.description, scheduled_date=data.scheduled_date, status="planned"))
+        # Email notification
+        to_email = getattr(s, "email", None)
+        if not to_email:
+            prof = db.query(Profile).filter_by(student_id=s.id).first()
+            to_email = prof.email if prof else None
+        if to_email:
+            background_tasks.add_task(
+                notify_action_plan_assigned,
+                to_email=to_email,
+                student_name=s.name or "Student",
+                action_factor=data.type or "action_plan",
+                message=data.description,
+                target_date=str(data.scheduled_date) if data.scheduled_date else None,
+            )
     audit(db, user, "create_actions", "intervention")
     db.commit()
     return {"created": len(ids)}
@@ -296,11 +319,31 @@ def student_evidence(student_id: UUID, db: Session = Depends(get_db), user=Depen
     }
 
 
+@router.get("/tpc/students/{student_id}/export-pdf")
+def tpc_export_pdf(student_id: UUID, db: Session = Depends(get_db), user=Depends(staff)):
+    """TPC/Mentor/Admin downloads a student's Placement Readiness Dossier PDF."""
+    student = db.get(Student, student_id)
+    if student is None:
+        raise HTTPException(404, "Student not found")
+    pdf_bytes = build_dossier_pdf(db, student)
+    safe_name = "".join(c for c in (student.name or "student") if c.isalnum() or c in (" ", "_")).strip().replace(" ", "_")
+    filename = f"PlaceIQ_Dossier_{safe_name}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Access-Control-Expose-Headers": "Content-Disposition",
+        },
+    )
+
+
 @router.put("/tpc/students/{student_id}/projects/{project_id}/verification")
 def verify_project(
     student_id: UUID,
     project_id: UUID,
     data: ProjectVerificationInput,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     user=Depends(staff),
 ):
@@ -321,7 +364,64 @@ def verify_project(
     audit(db, user, f"verify_project:{data.status}", "student_project", project.id)
     db.commit()
     db.refresh(project)
+    # Email notification to student
+    _student = db.get(Student, project.student_id)
+    _to_email = getattr(_student, "email", None) if _student else None
+    if not _to_email and _student:
+        _prof = db.query(Profile).filter_by(student_id=_student.id).first()
+        _to_email = _prof.email if _prof else None
+    if _to_email and _student:
+        background_tasks.add_task(
+            notify_project_verified,
+            to_email=_to_email,
+            student_name=_student.name or "Student",
+            project_title=project.title,
+            verification_status=data.status,
+            note=data.note,
+        )
     return _project_dict(project)
+
+
+@router.post("/tpc/students/{student_id}/projects/{project_id}/auto-check")
+def auto_check_project(
+    student_id: UUID,
+    project_id: UUID,
+    apply: bool = Query(False, description="Whether to immediately apply AUTO_VERIFIED status if checks pass"),
+    background_tasks: BackgroundTasks = None,
+    db: Session = Depends(get_db),
+    user=Depends(staff),
+):
+    """
+    Automated Project Checker:
+    Probes live deployment URL and inspects GitHub repository metadata.
+    """
+    project = db.get(StudentProject, project_id)
+    if project is None or project.student_id != student_id:
+        raise HTTPException(404, "Project not found for this student")
+
+    report = auto_verify_project(project, apply=apply, db=db)
+    if report.get("applied"):
+        audit(db, user, "auto_verify_project:AUTO_VERIFIED", "student_project", project.id)
+        # Email notification on auto-verify
+        _student = db.get(Student, student_id)
+        _to_email = getattr(_student, "email", None) if _student else None
+        if not _to_email and _student:
+            _prof = db.query(Profile).filter_by(student_id=_student.id).first()
+            _to_email = _prof.email if _prof else None
+        if _to_email and _student:
+            background_tasks.add_task(
+                notify_project_verified,
+                to_email=_to_email,
+                student_name=_student.name or "Student",
+                project_title=project.title,
+                verification_status="AUTO_VERIFIED",
+                note=report.get("summary"),
+            )
+
+    return {
+        "report": report,
+        "project": _project_dict(project),
+    }
 
 
 @router.put("/tpc/students/{student_id}/internships/{internship_id}/verification")
@@ -348,6 +448,133 @@ def verify_internship(
     return _internship_dict(internship)
 
 
+
+
+@router.get("/admin/email-log")
+def email_log(user=Depends(admin)):
+    """Return the last 50 email notification audit entries (simulation or real SMTP)."""
+    return SENT_EMAILS_LOG[-50:]
+
+
+
+@router.get("/tpc/students/{student_id}/interview-readiness")
+def tpc_interview_readiness(student_id: UUID, db: Session = Depends(get_db), user=Depends(staff)):
+    """TPC/Mentor view of a student's Technical Interview Readiness Index."""
+    from app.models.placement import (
+        StudentSkillAssessment, StudentProject, StudentInternship, StudentDeveloperProfile
+    )
+    from app.routers.student import _dev_profile_dict
+
+    student = db.get(Student, student_id)
+    if student is None:
+        raise HTTPException(404, "Student not found")
+
+    assessment = db.query(StudentSkillAssessment).filter_by(
+        student_id=student_id
+    ).order_by(StudentSkillAssessment.assessed_at.desc()).first()
+
+    projects = db.query(StudentProject).filter_by(student_id=student_id).all()
+    internships = db.query(StudentInternship).filter_by(student_id=student_id).all()
+    dev_obj = db.query(StudentDeveloperProfile).filter_by(student_id=student_id).first()
+
+    assessment_dict = {
+        "dsa_score":           assessment.dsa_score if assessment else None,
+        "system_design_score": assessment.system_design_score if assessment else None,
+        "oop_score":           assessment.oop_score if assessment else None,
+        "dbms_score":          assessment.dbms_score if assessment else None,
+        "os_score":            assessment.os_score if assessment else None,
+        "cn_score":            assessment.cn_score if assessment else None,
+    } if assessment else None
+
+    return {
+        "student_id":   str(student_id),
+        "student_name": student.name,
+        **compute_interview_readiness(
+            skill_assessment=assessment_dict,
+            projects=[{"verification_status": p.verification_status,
+                       "complexity_score": p.complexity_score,
+                       "tech_stack": p.tech_stack or []} for p in projects],
+            internships=[{"verification_status": i.verification_status,
+                          "duration_months": i.duration_months,
+                          "tech_stack": i.tech_stack or []} for i in internships],
+            dev_profile=_dev_profile_dict(dev_obj) if dev_obj else None,
+        ),
+    }
+
+
+@router.get("/admin/interview-readiness/batch")
+def batch_interview_readiness(
+    batch: int | None = Query(None, description="Filter by graduation batch year"),
+    branch: str | None = Query(None, description="Filter by branch e.g. CSE"),
+    min_score: float = Query(0.0, description="Minimum score filter"),
+    db: Session = Depends(get_db),
+    user=Depends(staff),
+):
+    """
+    Batch interview readiness for all students — cohort view for TPC.
+    Returns students sorted by score descending.
+    """
+    from app.models.placement import (
+        StudentSkillAssessment, StudentProject, StudentInternship, StudentDeveloperProfile
+    )
+    from app.routers.student import _dev_profile_dict
+
+    query = db.query(Student)
+    if batch:
+        query = query.filter(Student.batch == batch)
+    if branch:
+        query = query.filter(Student.branch == branch)
+    students = query.all()
+
+    results = []
+    for s in students:
+        assessment = db.query(StudentSkillAssessment).filter_by(
+            student_id=s.id
+        ).order_by(StudentSkillAssessment.assessed_at.desc()).first()
+        projects = db.query(StudentProject).filter_by(student_id=s.id).all()
+        internships = db.query(StudentInternship).filter_by(student_id=s.id).all()
+        dev_obj = db.query(StudentDeveloperProfile).filter_by(student_id=s.id).first()
+
+        assessment_dict = {
+            "dsa_score":           assessment.dsa_score if assessment else None,
+            "system_design_score": assessment.system_design_score if assessment else None,
+            "oop_score":           assessment.oop_score if assessment else None,
+            "dbms_score":          assessment.dbms_score if assessment else None,
+            "os_score":            assessment.os_score if assessment else None,
+            "cn_score":            assessment.cn_score if assessment else None,
+        } if assessment else None
+
+        readiness = compute_interview_readiness(
+            skill_assessment=assessment_dict,
+            projects=[{"verification_status": p.verification_status,
+                       "complexity_score": p.complexity_score,
+                       "tech_stack": p.tech_stack or []} for p in projects],
+            internships=[{"verification_status": i.verification_status,
+                          "duration_months": i.duration_months,
+                          "tech_stack": i.tech_stack or []} for i in internships],
+            dev_profile=_dev_profile_dict(dev_obj) if dev_obj else None,
+        )
+
+        if readiness["score"] >= min_score:
+            results.append({
+                "student_id":   str(s.id),
+                "name":         s.name,
+                "branch":       s.branch,
+                "batch":        s.batch,
+                "cgpa":         s.cgpa,
+                "score":        readiness["score"],
+                "band":         readiness["band"],
+                "coverage_pct": readiness["coverage_pct"],
+                "top_gap":      readiness["gaps"][0]["label"] if readiness["gaps"] else None,
+            })
+
+    results.sort(key=lambda x: x["score"], reverse=True)
+    return {
+        "total": len(results),
+        "filters": {"batch": batch, "branch": branch, "min_score": min_score},
+        "students": results,
+    }
+
 @router.get("/model-info")
 def get_model_info():
     """Return model provenance, validation metrics, and dataset diagnostics for TPC/Admin."""
@@ -360,4 +587,14 @@ def get_model_info():
         }
     return metadata
 
+
+@router.get("/health/notifications")
+def notifications_health():
+    """Returns whether SMTP email notifications are enabled."""
+    from app.config import settings
+    return {
+        "smtp_enabled": settings.SMTP_ENABLED,
+        "smtp_host": settings.SMTP_HOST if settings.SMTP_ENABLED else None,
+        "simulation_mode": not settings.SMTP_ENABLED,
+    }
 

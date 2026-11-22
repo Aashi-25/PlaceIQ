@@ -34,6 +34,17 @@ class Settings(BaseSettings):
     # CORS configuration — comma-separated allowed origins from environment
     ALLOWED_ORIGINS: str = "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173"
 
+    # AI Chatbot (Gemini API)
+    GEMINI_API_KEY: str = ""
+
+    # Email / SMTP Notifications
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASS: str = ""
+    SMTP_FROM: str = "notifications@placeiq.edu"
+    SMTP_ENABLED: bool = False
+
     model_config = SettingsConfigDict(
         env_file=".env",       # look for .env in cwd
         env_file_encoding="utf-8",

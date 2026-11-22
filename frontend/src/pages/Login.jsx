@@ -59,13 +59,13 @@ export default function Login() {
       >
         <div className="text-center mb-8">
           <span className="inline-block px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-widest mb-3">
-            Placement Portal Access
+            Bhagwan Parshuram Institute of Technology (BPIT)
           </span>
           <h1 className="text-3xl font-extrabold text-stone-900 tracking-tight">
-            Sign In to PlaceIQ
+            Sign In to BPIT PlaceIQ
           </h1>
           <p className="text-stone-500 font-semibold text-xs uppercase tracking-wider mt-2">
-            For Students, TPC Coordinators, Mentors and Admins
+            Use your college email (@bpitindia.edu.in) or demo account
           </p>
         </div>
 
@@ -95,7 +95,7 @@ export default function Login() {
               <label className="text-xs font-bold uppercase tracking-wider text-stone-700">
                 Password
               </label>
-              <span className="text-[10px] text-stone-500">Contact your TPC for account help</span>
+              <span className="text-[10px] text-stone-500">Contact your TnP Cell for account help</span>
             </div>
             <input
               type="password"
@@ -125,7 +125,7 @@ export default function Login() {
 
       {/* Footer */}
       <div className="text-center text-xs font-bold uppercase tracking-wider text-stone-500">
-        PlaceIQ Placement Readiness System · PS-25102
+        BPIT PlaceIQ · Bhagwan Parshuram Institute of Technology Training &amp; Placement Cell
       </div>
     </div>
   );

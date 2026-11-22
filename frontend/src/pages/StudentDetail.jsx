@@ -1,4 +1,5 @@
 import { useState } from "react";
+import InterviewReadinessModal from "../components/InterviewReadinessModal";
 import { Link, useParams } from "react-router-dom";
 import api from "../api/axios";
 import {
@@ -15,10 +16,63 @@ export default function StudentDetail() {
   const [evidenceRev, setEvidenceRev] = useState(0);
   const { data, loading, error } = useResource(`/api/students/${id}/diagnosis`, evidenceRev);
   const { data: evidence, loading: evLoading, error: evError } = useResource(`/api/tpc/students/${id}/evidence`, evidenceRev);
+  const { data: interviewReadiness } = useResource(`/api/tpc/students/${id}/interview-readiness`, evidenceRev);
+  const [showInterviewModal, setShowInterviewModal] = useState(false);
 
   const [verifyingId, setVerifyingId] = useState(null);
   const [reviewNote, setReviewNote] = useState("");
   const [complexityInput, setComplexityInput] = useState("");
+  const [autoCheckingId, setAutoCheckingId] = useState(null);
+  const [inspectionReports, setInspectionReports] = useState({});
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+  const handleDownloadDossier = async () => {
+    setDownloadingPdf(true);
+    try {
+      const res = await api.get(`/api/tpc/students/${id}/export-pdf`, { responseType: "blob" });
+      const blob = new Blob([res.data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      const sName = data?.student?.name ? data.student.name.replace(/\s+/g, "_") : id;
+      link.setAttribute("download", `PlaceIQ_Candidate_Dossier_${sName}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("TPC Dossier export error:", err);
+      let errMsg = "Failed to export student dossier PDF.";
+      if (err.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text();
+          const parsed = JSON.parse(text);
+          if (parsed.detail) errMsg = `Failed to export PDF: ${parsed.detail}`;
+        } catch (_) {}
+      }
+      alert(errMsg);
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
+  const handleAutoCheck = async (projectId, apply = false) => {
+    setAutoCheckingId(projectId);
+    try {
+      const res = await api.post(`/api/tpc/students/${id}/projects/${projectId}/auto-check?apply=${apply}`);
+      setInspectionReports((prev) => ({
+        ...prev,
+        [projectId]: res.data.report,
+      }));
+      if (apply) {
+        setEvidenceRev((r) => r + 1);
+      }
+    } catch (e) {
+      alert(e.response?.data?.detail || "Automated inspection failed");
+    } finally {
+      setAutoCheckingId(null);
+    }
+  };
 
   const handleVerifyProject = async (projectId, status) => {
     try {
@@ -57,10 +111,23 @@ export default function StudentDetail() {
       <State loading={loading} error={error} />
       {data && (
         <>
-          <PageTitle
-            title={data.student.name}
-            subtitle={`${data.student.branch || "Branch unavailable"} / Batch ${data.student.batch || "unavailable"}`}
-          />
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <PageTitle
+              title={data.student.name}
+              subtitle={`${data.student.branch || "Branch unavailable"} / Batch ${data.student.batch || "unavailable"}`}
+            />
+            <button
+              disabled={downloadingPdf}
+              onClick={handleDownloadDossier}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-stone-900 text-white hover:bg-emerald-800 text-xs font-bold shadow-md transition-all disabled:opacity-50"
+              title="Export official student placement readiness dossier in PDF format"
+            >
+              <svg className="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+              <span>{downloadingPdf ? "Generating PDF..." : "Export Candidate Dossier (PDF)"}</span>
+            </button>
+          </div>
           <Card title="Student profile">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
               {[
@@ -197,6 +264,46 @@ export default function StudentDetail() {
                               </div>
                             )}
 
+                            {/* Automated Evidence Audit Report Result */}
+                            {inspectionReports[p.id] && (
+                              <div className="p-3 rounded-xl bg-white border border-stone-200 text-xs space-y-2">
+                                <div className="flex items-center justify-between">
+                                  <span className="font-bold text-stone-800 flex items-center gap-1.5">
+                                    <span className="w-2 h-2 rounded-full bg-sky-500 animate-pulse" />
+                                    Automated Evidence Audit
+                                  </span>
+                                  <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                                    inspectionReports[p.id].verdict.startsWith("PASSED")
+                                      ? "bg-emerald-100 text-emerald-800"
+                                      : "bg-rose-100 text-rose-800"
+                                  }`}>
+                                    {inspectionReports[p.id].verdict}
+                                  </span>
+                                </div>
+                                <div className="grid sm:grid-cols-2 gap-2 text-[11px]">
+                                  <div className="p-2 rounded bg-stone-50 border border-stone-150">
+                                    <p className="font-semibold text-stone-700">Deployment Health</p>
+                                    <p className="text-stone-500 mt-0.5">
+                                      {inspectionReports[p.id].live_url_check?.is_live
+                                        ? `🟢 HTTP ${inspectionReports[p.id].live_url_check.status_code} (${inspectionReports[p.id].live_url_check.response_time_ms}ms)`
+                                        : `🔴 ${inspectionReports[p.id].live_url_check?.reason}`}
+                                    </p>
+                                  </div>
+                                  <div className="p-2 rounded bg-stone-50 border border-stone-150">
+                                    <p className="font-semibold text-stone-700">GitHub Repository</p>
+                                    <p className="text-stone-500 mt-0.5">
+                                      {inspectionReports[p.id].github_check?.exists
+                                        ? `🟢 ${inspectionReports[p.id].github_check.primary_language || 'Code'} (${inspectionReports[p.id].github_check.stars} ★, ${inspectionReports[p.id].github_check.is_fork ? 'Fork' : 'Original'})`
+                                        : `⚪ ${inspectionReports[p.id].github_check?.reason}`}
+                                    </p>
+                                  </div>
+                                </div>
+                                <p className="text-[11px] text-stone-600 italic">
+                                  {inspectionReports[p.id].summary}
+                                </p>
+                              </div>
+                            )}
+
                             {/* Coordinator Actions */}
                             <div className="pt-2 flex flex-wrap items-center gap-2">
                               {isSelected ? (
@@ -222,7 +329,7 @@ export default function StudentDetail() {
                                       onClick={() => handleVerifyProject(p.id, "TPC_VERIFIED")}
                                       className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
                                     >
-                                      Confirm TPC Verified (1.0x)
+                                      Confirm TnP Verified (1.0x)
                                     </button>
                                     <button
                                       onClick={() => handleVerifyProject(p.id, "REJECTED")}
@@ -260,6 +367,33 @@ export default function StudentDetail() {
                                   >
                                     Review / Change Status
                                   </button>
+                                  <button
+                                    disabled={autoCheckingId === p.id}
+                                    onClick={() => handleAutoCheck(p.id, false)}
+                                    className="px-3 py-1 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 text-xs font-bold transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                                    title="Audit live URL response and inspect GitHub repository metadata"
+                                  >
+                                    {autoCheckingId === p.id ? (
+                                      <>
+                                        <span className="w-1.5 h-1.5 rounded-full bg-sky-600 animate-ping" />
+                                        <span>Auditing...</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <span>Auto-Inspect</span> ⚡
+                                      </>
+                                    )}
+                                  </button>
+                                  {vStatus !== "AUTO_VERIFIED" && vStatus !== "TPC_VERIFIED" && (
+                                    <button
+                                      disabled={autoCheckingId === p.id}
+                                      onClick={() => handleAutoCheck(p.id, true)}
+                                      className="px-3 py-1 rounded-xl bg-stone-900 text-white hover:bg-emerald-700 text-xs font-bold transition-colors flex items-center gap-1 disabled:opacity-50"
+                                      title="Run automated audit and apply verified status if checks pass"
+                                    >
+                                      Auto-Verify ✓
+                                    </button>
+                                  )}
                                   {vStatus !== "TPC_VERIFIED" && (
                                     <button
                                       onClick={() => handleVerifyProject(p.id, "TPC_VERIFIED")}
@@ -455,7 +589,17 @@ export default function StudentDetail() {
               </p>
             )}
           </Card>
-          <div className="grid md:grid-cols-2 gap-6">
+                      {showInterviewModal && interviewReadiness && (
+              <div className="fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+                <div className="max-w-4xl w-full my-8">
+                  <InterviewReadinessModal
+                    readiness={interviewReadiness}
+                    onClose={() => setShowInterviewModal(false)}
+                  />
+                </div>
+              </div>
+            )}
+            <div className="grid md:grid-cols-2 gap-6">
             <Card title="OA clearance readiness">
               <p className="text-stone-500">
                 {data.funnel.oa_readiness.message}
