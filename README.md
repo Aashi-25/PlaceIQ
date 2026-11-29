@@ -186,6 +186,36 @@ npm run dev
 
 ---
 
+## Running with Docker
+
+1. Copy `.env.example` to `.env` in the repository root and fill in your Supabase credentials:
+```powershell
+Copy-Item .env.example .env
+```
+
+2. Build and start PostgreSQL, FastAPI backend, and Nginx-served Vite frontend:
+```powershell
+docker compose up --build -d
+```
+
+3. Run schema migrations inside the backend container (first startup):
+```powershell
+docker compose exec backend python -m app.migrate
+```
+
+4. Access the services:
+- **Frontend**: http://localhost:3000
+- **Backend API & Swagger Docs**: http://localhost:8000/docs
+
+5. Stop containers:
+```powershell
+docker compose down
+```
+
+> **Vercel Frontend Deployment:** [frontend/vercel.json](frontend/vercel.json) configures SPA routing rewrites for Vite deployments on Vercel. Set `VITE_API_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` in your Vercel project environment variables.
+
+---
+
 ## Testing
 
 Run the automated backend test suite:

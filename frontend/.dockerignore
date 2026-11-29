@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-ssr/
+verification/
+take_screenshots.js
+test_*.js
+.env
+.env.*
+*.log

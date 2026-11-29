@@ -1,3 +1,7 @@
 roll_no,name,branch,batch,cgpa,marks_10,marks_12,active_backlogs
 001,Synthetic Student A,CSE,2027,8.7,84,57,0
 002,Synthetic Student B,CSE,2027,8,80,75,1
+003,Synthetic Student C,CSE,2027,9.3,89,92,0
+004,Synthetic Student D,CSE,2027,9.0,78,72,1
+005,Synthetic Student E,CSE,2027,8.5,82,88,0
+    

@@ -89,6 +89,76 @@ def companies(db: Session = Depends(get_db), user=Depends(get_current_user)):
     return company_catalog(db)
 
 
+def _evaluate_company_cohort(profiles: list[dict], criteria: dict | None, visits: list[dict]) -> dict:
+    """Compute cohort eligibility counts, primary lockout bottleneck, and visit snapshot drift."""
+    status_counts: Counter = Counter()
+    reason_counts: Counter = Counter()
+    for profile in profiles:
+        result = evaluate(profile, criteria)
+        status_counts[result["status"]] += 1
+        for reason in result["reasons"]:
+            reason_counts[reason["factor"]] += 1
+
+    total = len(profiles)
+    primary = reason_counts.most_common(1)[0] if reason_counts else None
+    snapshot_differs = bool(criteria) and any(v["criteria_snapshot"] != criteria for v in visits)
+    return {
+        "cohort_total": total,
+        "eligible_count": status_counts["ELIGIBLE"],
+        "blocked_count": status_counts["BLOCKED"],
+        "unknown_count": status_counts["UNKNOWN"],
+        "eligible_pct": round(status_counts["ELIGIBLE"] / total * 100, 1) if total else None,
+        "primary_bottleneck": primary[0] if primary else None,
+        "primary_bottleneck_count": primary[1] if primary else 0,
+        "reason_distribution": dict(reason_counts.most_common()),
+        "visits": visits,
+        "snapshot_differs": snapshot_differs,
+    }
+
+
+@router.get("/companies/intelligence")
+def companies_intelligence(
+    batch: int | None = None,
+    db: Session = Depends(get_db),
+    user=Depends(staff),
+):
+    """Read-only per-company cohort eligibility breakdown, lockout bottlenecks, and visit snapshots."""
+    all_students = db.query(Student).all()
+    available_batches = sorted({s.batch for s in all_students if s.batch is not None})
+    available_branches = sorted({s.branch.strip().upper() for s in all_students if s.branch and s.branch.strip()})
+
+    cohort = [s for s in all_students if batch is None or s.batch == batch]
+    profiles = [student_dict(s) for s in cohort]
+
+    visits_by_company: dict[str, list[dict]] = {}
+    for visit in db.query(CompanyVisit).order_by(CompanyVisit.visit_date.desc()).all():
+        visits_by_company.setdefault(str(visit.company_id), []).append({
+            "id": str(visit.id),
+            "visit_date": str(visit.visit_date),
+            "academic_year": visit.academic_year,
+            "criteria_snapshot": visit.criteria_snapshot,
+        })
+
+    catalog = company_catalog(db)
+    for company in catalog:
+        for branch in (company.get("criteria") or {}).get("branches") or []:
+            cleaned = str(branch).strip().upper()
+            if cleaned and cleaned not in available_branches:
+                available_branches.append(cleaned)
+    available_branches.sort()
+
+    enriched = [
+        {**company, **_evaluate_company_cohort(profiles, company["criteria"], visits_by_company.get(company["id"], []))}
+        for company in catalog
+    ]
+    return {
+        "cohort_size": len(profiles),
+        "available_batches": available_batches,
+        "available_branches": available_branches,
+        "companies": enriched,
+    }
+
+
 def save_company(data, db, user, company=None):
     if company is None:
         company = Company()
