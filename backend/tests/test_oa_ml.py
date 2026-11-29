@@ -51,6 +51,13 @@ from app.services.counterfactual.counterfactual_engine import generate_counterfa
 from app.services.readiness import product_track
 
 
+@pytest.fixture(autouse=True)
+def isolated_training_artifacts(tmp_path, monkeypatch):
+    """Training tests must never overwrite the committed synthetic demo model."""
+    import app.ml.train_oa as training
+    monkeypatch.setattr(training, "BASE_MODEL_DIR", tmp_path / "ml_models")
+
+
 @pytest.fixture
 def oa_recruitment_setup(db):
     """Seed test cohort for OA ML tests."""

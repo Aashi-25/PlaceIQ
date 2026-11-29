@@ -20,8 +20,28 @@ venv/
 env/
 .venv/
 .postgres-check/
+.postgres-defence-check/
 .pytest_cache/
 .env/
+*.sqlite
+*.sqlite3
+
+# Screenshots, verification artifacts, and ad-hoc test files
+screen/
+screenshots/
+frontend/verification/
+frontend/take_screenshots.js
+frontend/test_*.js
+*_RESULTS.md
+DEFENCE_REHEARSAL.md
+backend/tests/defence_*.py
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+!frontend/public/
+!frontend/public/**
 
 # Editor directories and files
 .vscode/

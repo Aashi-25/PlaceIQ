@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "../api/axios";
+import OAModelExplanation from "../components/OAModelExplanation";
 import {
   Card,
   PageTitle,
@@ -457,23 +458,54 @@ export default function StudentDetail() {
           </Card>
           <div className="grid md:grid-cols-2 gap-6">
             <Card title="OA clearance readiness">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                {data.funnel.oa_readiness.status && (
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${
+                      data.funnel.oa_readiness.status === "DEMO_MODEL"
+                        ? "bg-purple-50 text-purple-700 border-purple-200"
+                        : data.funnel.oa_readiness.status === "MODEL"
+                          ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                          : "bg-stone-100 text-stone-600 border-stone-200"
+                    }`}
+                  >
+                    {data.funnel.oa_readiness.status}
+                  </span>
+                )}
+                {data.funnel.oa_readiness.model_name && (
+                  <span className="text-xs font-mono text-stone-500">
+                    {data.funnel.oa_readiness.model_name}
+                    {data.funnel.oa_readiness.model_version ? ` • ${data.funnel.oa_readiness.model_version}` : ""}
+                  </span>
+                )}
+              </div>
+              {data.funnel.oa_readiness.score != null && (
+                <p className="text-2xl font-bold mb-2">{data.funnel.oa_readiness.score}% estimated OA clearance</p>
+              )}
               <p className="text-stone-500">
                 {data.funnel.oa_readiness.message}
               </p>
             </Card>
-            <Card title="Technical capability">
+            <Card title="Technical readiness indicator">
               <p className="text-stone-500">
-                Technical capability has not yet been assessed. Academic policy
-                restrictions do not establish technical strength or weakness.
+                {data.technical_readiness.score == null ? "Not enough technical evidence yet." : `${data.technical_readiness.score} / 100 — ${data.technical_readiness.status}; evidence coverage ${data.technical_readiness.evidence_coverage}%.`}
               </p>
             </Card>
             <Card title="Service / product readiness">
               <p className="text-stone-500">
-                Both track views will become available when skill indicators and
-                stage models are supported.
+                Service: {data.tracks.service.score ?? "Unavailable"} / 100 ({data.tracks.service.status}); evidence coverage {data.tracks.service.evidence_coverage}%.
+              </p>
+              <p className="text-stone-500 mt-2">
+                Product: {data.tracks.product.score ?? "Unavailable"} / 100 ({data.tracks.product.status}); evidence coverage {data.tracks.product.evidence_coverage}%.
+              </p>
+              <p className="text-xs text-stone-500 mt-2">
+                Heuristic readiness indicators; eligibility is deterministic policy.
               </p>
             </Card>
             <Card title="Explanation">
+              {["MODEL", "DEMO_MODEL"].includes(data.oa_readiness.status) && (
+                <OAModelExplanation oaReadiness={data.oa_readiness} />
+              )}
               <p className="text-stone-500">
                 {data.explanation_status} Exact restrictions are listed in the
                 company table above.

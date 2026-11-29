@@ -61,7 +61,8 @@ def main():
             result = diagnosis(db, db.get(Student, student_id))
             assert result["eligibility"]["lockout_index"] == 50
             assert len(result["funnel"]["history"]) == 2
-            assert result["funnel"]["oa_readiness"]["probability"] is None
+            assert result["funnel"]["oa_readiness"]["status"] == "DEMO_MODEL"
+            assert result["funnel"]["oa_readiness"]["is_synthetic"] is True
         with engine.connect() as connection:
             assert connection.execute(text("SELECT relrowsecurity FROM pg_class WHERE relname='students'")).scalar()
             assert not connection.execute(text("SELECT has_table_privilege('authenticated','students','SELECT')")).scalar()

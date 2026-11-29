@@ -45,8 +45,10 @@ export default function StudentDashboard() {
           status={data.oa_readiness?.status || (funnel?.oa_readiness?.status === "HEURISTIC" ? "HEURISTIC" : null)}
           detail={
             data.oa_readiness?.status === "DEMO_MODEL"
-              ? "Synthetic demonstration model • Not institutionally validated"
-              : data.oa_readiness?.message || funnel?.oa_readiness?.message
+              ? `${data.oa_readiness?.model_name || "LogisticRegression"} (${data.oa_readiness?.status}) • Synthetic demo data, not institutionally validated`
+              : data.oa_readiness?.model_name
+                ? `${data.oa_readiness.model_name} • ${data.oa_readiness?.message || ""}`
+                : data.oa_readiness?.message || funnel?.oa_readiness?.message
           }
           actionText={data.oa_readiness?.status === "MODEL" || data.oa_readiness?.status === "DEMO_MODEL" ? "Why this estimate? →" : undefined}
           onViewBreakdown={data.oa_readiness?.status === "MODEL" || data.oa_readiness?.status === "DEMO_MODEL" ? () => setBreakdownView("oa") : undefined}

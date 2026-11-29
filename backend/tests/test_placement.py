@@ -102,7 +102,8 @@ def test_end_to_end_history_and_snapshot(db):
     result = diagnosis(db, db.query(Student).one())
     assert result["eligibility"]["eligible_companies"] == 1
     assert result["funnel"]["history"][0]["oa_label"] == 1
-    assert result["funnel"]["oa_readiness"]["probability"] is None
+    assert result["funnel"]["oa_readiness"]["status"] == "DEMO_MODEL"
+    assert result["funnel"]["oa_readiness"]["is_synthetic"] is True
     assert "hashed_roll_no" not in result["student"]
     assert db.query(RecruitmentRoundResult).one().raw_status == "Selected"
 
@@ -252,4 +253,37 @@ def test_skill_assessment_ingestion_and_readiness_update(client, db):
     assert radar["CS Fundamentals"]["available"] is True
     assert radar["CS Fundamentals"]["score"] > 70.0
     assert dash_data["tracks"]["service"]["evidence_coverage"] > 0
+
+
+def test_companies_intelligence_cohort_and_snapshots(db, client):
+    browser, identity = client
+    seed(db)
+    # Add a second student in batch 2026 blocked by CGPA after loosening 12th cutoff
+    assert ingest(db, "students", [(3, {**STUDENT, "roll_no": "R2", "name": "Bina", "cgpa": "6.0", "marks_12": "75", "batch": "2026"})], [])["rows_accepted"] == 1
+    assert ingest(db, "company-criteria", [(2, {**COMPANY, "min_12th": "50"})], [])["rows_accepted"] == 1
+
+    identity.update(role="STUDENT", student_id=str(db.query(Student).first().id))
+    assert browser.get("/api/companies/intelligence").status_code == 403
+
+    identity.update(role="TPC_COORDINATOR", student_id=None)
+    res = browser.get("/api/companies/intelligence")
+    assert res.status_code == 200, res.text
+    payload = res.json()
+    assert payload["cohort_size"] == 2
+    assert payload["available_batches"] == [2026, 2027]
+    assert len(payload["companies"]) == 1
+    comp = payload["companies"][0]
+    assert comp["eligible_count"] == 1
+    assert comp["blocked_count"] == 1
+    assert comp["primary_bottleneck"] == "cgpa"
+    assert comp["primary_bottleneck_count"] == 1
+    assert comp["snapshot_differs"] is True
+    assert len(comp["visits"]) == 1
+    assert comp["visits"][0]["criteria_snapshot"]["min_12th"] == 60
+
+    filtered = browser.get("/api/companies/intelligence?batch=2027").json()
+    assert filtered["cohort_size"] == 1
+    assert filtered["companies"][0]["eligible_count"] == 1
+    assert filtered["companies"][0]["blocked_count"] == 0
+
 

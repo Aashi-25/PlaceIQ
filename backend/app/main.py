@@ -17,6 +17,7 @@ from app.routers import auth_router, placement, student
 import app.models.placement
 import app.models.tables  # noqa: F401
 
+# Schema updates are explicit: python -m app.migrate.
 # ── App setup ─────────────────────────────────────────────
 app = FastAPI(
     title="PlaceIQ API",
