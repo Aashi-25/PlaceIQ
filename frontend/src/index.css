@@ -93,7 +93,8 @@ body {
 .animate-marquee {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 42s linear infinite;
+  will-change: transform;
+  animation: marquee-scroll 28s linear infinite;
 }
 
 .animate-marquee:hover {
@@ -189,7 +190,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee,
   .skeleton-shimmer {
     animation: none !important;
   }

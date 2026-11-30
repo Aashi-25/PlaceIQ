@@ -12,14 +12,14 @@ import {
   useResource,
   inputClass,
 } from "../components/Placement";
-import { Badge, Button, EmptyState } from "../components/ui";
+import { Badge, Button, EmptyState, useToast } from "../components/ui";
 import { TabSelector } from "../components/motion";
 
 const TABS = [
-  { id: "readiness", label: "Readiness & Funnel" },
+  { id: "readiness", label: "Overview & Path" },
   { id: "evidence", label: "Projects & Verification" },
-  { id: "ml", label: "ML & SHAP" },
-  { id: "actions", label: "Action Plans" },
+  { id: "ml", label: "Test Score & Insights" },
+  { id: "actions", label: "Action Plan" },
 ];
 
 export default function StudentDetail() {

@@ -7,7 +7,7 @@ import {
   inputClass,
 } from "../components/Placement";
 import ProfileCompletion from "../components/ProfileCompletion";
-import { Badge, Button, EmptyState } from "../components/ui";
+import { Badge, Button, EmptyState, useToast } from "../components/ui";
 import { TabSelector } from "../components/motion";
 import api from "../api/axios";
 
@@ -47,8 +47,8 @@ function extractHandle(key, val) {
 }
 
 const TABS = [
-  { id: "handles", label: "Overview & Handles" },
-  { id: "projects", label: "Projects & Live Audit" },
+  { id: "handles", label: "Coding Profiles" },
+  { id: "projects", label: "My Projects" },
   { id: "internships", label: "Internships" },
 ];
 
@@ -81,9 +81,9 @@ export default function StudentProfile() {
   return (
     <div className="space-y-6">
       <PageTitle
-        title="Developer & Evidence Profile"
-        eyebrow="Public Sync & Portfolio"
-        subtitle="Connect coding platforms, audit project deployments, and log internships. Institutional academic records remain managed by BPIT TPC."
+        title="Coding Profiles & Projects"
+        eyebrow="Your Public Work"
+        subtitle="Connect your coding handles, check project links, and add internships. Your college marks are managed by T&P."
       />
 
       {profileData && <ProfileCompletion completion={completion} compact />}
@@ -130,6 +130,7 @@ function PlatformHandles({ revision, onSave }) {
   const [syncResult, setSyncResult] = useState(null);
   const [msg, setMsg] = useState(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const toast = useToast();
 
   useEffect(() => {
     const id = setInterval(() => setNowMs(Date.now()), 15000);
@@ -157,9 +158,12 @@ function PlatformHandles({ revision, onSave }) {
     try {
       await api.put("/api/student/developer-profile", form);
       setMsg("Handles saved successfully.");
+      toast.success("Coding handles saved!");
       onSave();
     } catch (e) {
-      setMsg(e.response?.data?.detail || "Failed to save handles.");
+      const errMsg = e.response?.data?.detail || "Failed to save handles.";
+      setMsg(errMsg);
+      toast.error(errMsg);
     }
     setSaving(false);
   };
@@ -170,9 +174,12 @@ function PlatformHandles({ revision, onSave }) {
     try {
       const { data: result } = await api.post("/api/student/platforms/sync");
       setSyncResult(result.results);
+      toast.success("Platform stats synced!");
       onSave();
     } catch (e) {
-      setSyncResult({ error: e.response?.data?.detail || "Sync failed" });
+      const errMsg = e.response?.data?.detail || "Sync failed";
+      setSyncResult({ error: errMsg });
+      toast.error(errMsg);
     }
     setSyncing(false);
   };

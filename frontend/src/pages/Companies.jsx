@@ -25,9 +25,9 @@ import { useAuth } from "../context/AuthContext";
 
 const TRACK_TABS = [
   { id: "ALL", label: "All tracks" },
-  { id: "SERVICE", label: "Service" },
+  { id: "SERVICE", label: "IT & Service" },
   { id: "PRODUCT", label: "Product" },
-  { id: "TECHNICAL", label: "Technical" },
+  { id: "TECHNICAL", label: "Core Tech" },
 ];
 
 const FACTOR_LABELS = {

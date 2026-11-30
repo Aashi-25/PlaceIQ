@@ -40,9 +40,9 @@ export default function StudentCompanies() {
   return (
     <div className="space-y-6">
       <PageTitle
-        title="Campus Drives & Opportunity Feed"
-        eyebrow="BPIT Training & Placement"
-        subtitle="Explore visiting companies, CTC highlights, academic cutoffs, and live rule-based eligibility."
+        title="Campus Drives"
+        eyebrow="Visiting Companies"
+        subtitle="See visiting companies, packages, academic cutoffs, and which drives you qualify for."
         action={
           <div className="flex items-center gap-2 bg-[#FFFDF9] px-3.5 py-2 rounded-xl border border-[#E7DFD3] font-mono tabular-nums text-xs">
             <span className="text-stone-500 uppercase tracking-wider font-sans text-[10px] font-semibold">
@@ -64,32 +64,28 @@ export default function StudentCompanies() {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2.5">
                 <TabSelector
-                  tabs={["ALL", "PRODUCT", "SERVICE", "TECHNICAL"]}
+                  tabs={[
+                    { id: "ALL", label: "All Roles" },
+                    { id: "PRODUCT", label: "Product" },
+                    { id: "SERVICE", label: "IT & Service" },
+                    { id: "TECHNICAL", label: "Core Tech" },
+                  ]}
                   activeTab={filterTrack}
                   onChange={setFilterTrack}
                   layoutId="studentCompaniesTrackTab"
                   activeColor="bg-[#1B4332] text-[#FAF6F0]"
                 />
-                <div className="flex items-center gap-1.5 bg-[#FAF6F0] p-1 rounded-xl border border-[#E7DFD3]">
-                  {[
-                    { id: "ALL", label: "All" },
-                    { id: "ELIGIBLE", label: `Eligible (${counts.eligibleCount})` },
-                    { id: "LOCKED", label: `Blocked (${counts.lockedCount})` },
-                  ].map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setFilterEligibility(item.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer font-mono tabular-nums ${
-                        filterEligibility === item.id
-                          ? "bg-[#1B4332] text-[#FAF6F0]"
-                          : "text-stone-600 hover:text-stone-900"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
+                <TabSelector
+                  tabs={[
+                    { id: "ALL", label: "All", count: counts.total },
+                    { id: "ELIGIBLE", label: "Eligible", count: counts.eligibleCount },
+                    { id: "LOCKED", label: "Blocked", count: counts.lockedCount },
+                  ]}
+                  activeTab={filterEligibility}
+                  onChange={setFilterEligibility}
+                  layoutId="studentCompaniesEligTab"
+                  activeColor="bg-stone-900 text-white"
+                />
               </div>
 
               <div className="w-full lg:w-72">
@@ -151,7 +147,7 @@ export default function StudentCompanies() {
                             {c.company_track} Track
                           </Badge>
                           <Badge variant={isEligible ? "eligible" : "blocked"} dot size="sm">
-                            {isEligible ? "Eligible" : "Locked Out"}
+                            {isEligible ? "Eligible" : "Blocked"}
                           </Badge>
                         </div>
 

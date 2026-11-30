@@ -1,12 +1,14 @@
 import { forwardRef } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { SNAPPY_SPRING, getMotionTransition } from "../motion/motionConfig";
 
 const VARIANTS = {
   primary:
-    "bg-stone-900 text-white hover:bg-emerald-700 border border-stone-900 hover:border-emerald-700 shadow-sm",
+    "bg-[#1B4332] text-[#FAF6F0] hover:bg-[#143325] border border-[#1B4332] hover:border-[#143325] shadow-[0_2px_6px_rgba(27,67,50,0.22)]",
   secondary:
-    "bg-white text-stone-800 hover:bg-stone-100 hover:border-stone-900 border border-stone-300 shadow-2xs",
+    "bg-[#FFFDF9] text-stone-800 hover:bg-[#F3ECE1] hover:border-stone-400 border border-[#DDD3C4] shadow-[0_1px_2px_rgba(28,25,23,0.05)]",
   ghost:
-    "bg-transparent text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 border border-transparent",
+    "bg-transparent text-stone-600 hover:text-stone-900 hover:bg-[#EDE3D4]/60 border border-transparent",
   destructive:
     "bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 shadow-2xs",
 };
@@ -57,14 +59,17 @@ export const Button = forwardRef(function Button(
   },
   ref,
 ) {
+  const prefersReducedMotion = useReducedMotion();
   const isDisabled = disabled || loading;
 
   return (
-    <button
+    <motion.button
       ref={ref}
       type={type}
       disabled={isDisabled}
-      className={`inline-flex items-center justify-center font-bold uppercase tracking-wider transition-all duration-150 select-none active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF6F0] disabled:opacity-50 disabled:pointer-events-none cursor-pointer ${
+      whileTap={isDisabled || prefersReducedMotion ? undefined : { scale: 0.97 }}
+      transition={getMotionTransition(prefersReducedMotion, SNAPPY_SPRING)}
+      className={`inline-flex items-center justify-center font-bold uppercase tracking-wider transition-colors duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF6F0] disabled:opacity-50 disabled:pointer-events-none cursor-pointer ${
         VARIANTS[variant] || VARIANTS.primary
       } ${SIZES[size] || SIZES.md} ${className}`}
       {...props}
@@ -72,7 +77,7 @@ export const Button = forwardRef(function Button(
       {loading ? <Spinner /> : leftIcon ? <span className="shrink-0 flex items-center">{leftIcon}</span> : null}
       {children != null && <span>{children}</span>}
       {!loading && rightIcon ? <span className="shrink-0 flex items-center">{rightIcon}</span> : null}
-    </button>
+    </motion.button>
   );
 });
 

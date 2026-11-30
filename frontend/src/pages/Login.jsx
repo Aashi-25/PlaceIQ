@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
+import { Button, BrandLogo } from "../components/ui";
+import { SMOOTH_SPRING, getMotionTransition } from "../components/motion";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -15,7 +17,7 @@ export default function Login() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-    const { error: err } = await signIn(email, password);
+    const { error: err } = await signIn(email.trim().toLowerCase(), password);
     if (err) {
       setError(err.message);
       setLoading(false);
@@ -28,13 +30,8 @@ export default function Login() {
     <div className="min-h-screen bg-[#FAF6F0] text-stone-900 flex flex-col justify-between p-4 sm:p-6 md:p-12">
       {/* Top Bar */}
       <div className="max-w-7xl w-full mx-auto flex items-center justify-between gap-3">
-        <Link to="/" className="flex items-center gap-2.5 shrink-0">
-          <div className="w-8 h-8 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-bold">
-            P
-          </div>
-          <span className="font-extrabold text-sm uppercase tracking-widest text-stone-900">
-            PlaceIQ
-          </span>
+        <Link to="/" className="shrink-0">
+          <BrandLogo size="sm" />
         </Link>
         <Link
           to="/dashboard"
@@ -50,15 +47,12 @@ export default function Login() {
 
       {/* Main Login Card */}
       <motion.div
-        className="max-w-md w-full mx-auto bg-white rounded-[32px] sm:rounded-[36px] p-6 sm:p-8 md:p-12 border border-stone-200 shadow-sm my-8 sm:my-12"
-        initial={{ opacity: 0, y: 25 }}
+        className="max-w-md w-full mx-auto bg-[#FFFDF9] rounded-[32px] sm:rounded-[36px] p-6 sm:p-8 md:p-11 border border-stone-200/90 border-b-2 border-b-stone-300/80 shadow-[0_14px_34px_-12px_rgba(28,25,23,0.12),0_4px_10px_rgba(28,25,23,0.05)] my-8 sm:my-12"
+        initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={getMotionTransition(useReducedMotion(), SMOOTH_SPRING)}
       >
         <div className="text-center mb-8">
-          <span className="inline-block px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-widest mb-3">
-            Bhagwan Parshuram Institute of Technology (BPIT)
-          </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
             Sign In to BPIT PlaceIQ
           </h1>
@@ -92,14 +86,9 @@ export default function Login() {
           </div>
 
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-1 mb-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-stone-700">
-                Password
-              </label>
-              <span className="text-[10px] text-stone-500">
-                Contact your TnP Cell for account help
-              </span>
-            </div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-2">
+              Password
+            </label>
             <input
               type="password"
               value={password}
@@ -110,28 +99,21 @@ export default function Login() {
             />
           </div>
 
-          <button
+          <Button
             type="submit"
-            disabled={loading}
-            className="w-full py-4 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold uppercase tracking-widest shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+            loading={loading}
+            size="lg"
+            className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 border-emerald-600 hover:border-emerald-700 shadow-lg shadow-emerald-600/20"
           >
-            {loading ? "Verifying Session..." : "Enter Portal →"}
-          </button>
+            {loading ? "Signing you in..." : "Enter Portal →"}
+          </Button>
         </form>
-
-        <div className="mt-8 pt-6 border-t border-stone-100 text-center">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
-            Auth Status:{" "}
-            <span className="text-emerald-600 font-extrabold">
-              Supabase authentication
-            </span>
-          </p>
-        </div>
       </motion.div>
 
       {/* Footer */}
-      <div className="text-center text-xs font-bold uppercase tracking-wider text-stone-500">
-        BPIT PlaceIQ · Bhagwan Parshuram Institute of Technology Training &amp; Placement Cell
+      <div className="max-w-7xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-stone-500">
+        <span>BPIT PlaceIQ · Training &amp; Placement Cell</span>
+        <span className="text-stone-400">Contact your TnP Cell for account help</span>
       </div>
     </div>
   );

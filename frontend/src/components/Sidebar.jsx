@@ -1,7 +1,8 @@
 import { NavLink } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
-import { Badge } from "./ui";
+import { Badge, BrandLogo } from "./ui";
+import { SNAPPY_SPRING, getMotionTransition } from "./motion/motionConfig";
 
 const icons = {
   dashboard: (
@@ -44,18 +45,18 @@ const icons = {
 
 const studentGroups = [
   {
-    title: "Diagnostics",
+    title: "Your Placement",
     items: [
       { to: "/student/dashboard", label: "Dashboard", icon: icons.dashboard },
       { to: "/student/eligibility", label: "My Eligibility", icon: icons.eligibility },
-      { to: "/student/companies", label: "Campus Drives (POD)", icon: icons.companies },
+      { to: "/student/companies", label: "Campus Drives", icon: icons.companies },
     ],
   },
   {
-    title: "Growth & Evidence",
+    title: "Profile & Plan",
     items: [
-      { to: "/student/profile", label: "Skill Profile", icon: icons.profile },
-      { to: "/student/actions", label: "Action Plan", icon: icons.actions },
+      { to: "/student/profile", label: "Coding & Projects", icon: icons.profile },
+      { to: "/student/actions", label: "Your Action Plan", icon: icons.actions },
     ],
   },
 ];
@@ -79,9 +80,9 @@ function SidebarNavItem({ item, onClick }) {
       end={item.end}
       onClick={onClick}
       className={({ isActive }) =>
-        `flex items-center gap-3 px-4 py-3 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
+        `flex items-center gap-3 px-4 py-3 rounded-full text-xs font-bold uppercase tracking-wider transition-all duration-150 ${
           isActive
-            ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/20"
+            ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/25"
             : "text-stone-600 hover:text-stone-900 hover:bg-stone-200/60"
         }`
       }
@@ -113,15 +114,8 @@ function SidebarContent({ onClose }) {
     <div className="w-64 h-full bg-[#FAF6F0] border-r border-stone-200/80 flex flex-col justify-between overflow-y-auto">
       <div>
         <div className="h-16 px-5 flex items-center justify-between border-b border-stone-200/80">
-          <NavLink to="/" onClick={handleNavClick} className="flex items-center gap-2.5 group min-w-0">
-            <div className="w-8 h-8 bg-stone-900 text-white rounded-full flex items-center justify-center text-xs font-bold group-hover:bg-emerald-600 transition-colors shrink-0">
-              P
-            </div>
-            <div className="min-w-0">
-              <span className="font-extrabold text-sm text-stone-900 uppercase tracking-widest block leading-tight truncate">
-                PlaceIQ
-              </span>
-            </div>
+          <NavLink to="/" onClick={handleNavClick} className="group min-w-0">
+            <BrandLogo size="sm" />
           </NavLink>
           {onClose && (
             <button

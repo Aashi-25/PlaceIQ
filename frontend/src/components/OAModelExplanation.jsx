@@ -88,12 +88,12 @@ export default function OAModelExplanation({ oaReadiness, onClose }) {
 
   if (isUnavailable) {
     return (
-      <Card title="Gate 2 · OA Clearance Prediction & SHAP Attribution">
+      <Card title="Online Test Chance & Key Factors">
         <EmptyState
-          title="OA model prediction unavailable"
+          title="Online test prediction isn't ready yet"
           description={
             message ||
-            "Complete an institutional diagnostic test or ensure OA model artifacts are loaded to view SHAP feature explanations."
+            "Complete an institutional diagnostic test to see your online test chance and what's helping or holding you back."
           }
         />
       </Card>
@@ -110,31 +110,14 @@ export default function OAModelExplanation({ oaReadiness, onClose }) {
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#EFE7DA]">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <Badge variant={isDemo ? "demo" : "verified"} dot size="md">
-                {isDemo ? "DEMO_MODEL" : "MODEL"}
-              </Badge>
-              {model_name && (
-                <Badge variant="neutral" size="sm" className="font-mono">
-                  {model_name}
-                  {model_version ? ` · ${model_version}` : ""}
-                </Badge>
-              )}
-              {confidence && (
-                <Badge variant="neutral" size="sm">
-                  {confidence} confidence
-                </Badge>
-              )}
-            </div>
             <h3 className="text-lg sm:text-xl font-bold tracking-tight text-stone-900">
-              OA Clearance Readiness:{" "}
+              Online Test Chance:{" "}
               <span className="font-mono tabular-nums text-[#1B4332]">
                 {score != null ? `${score}%` : `${Math.round((probability || 0) * 100)}%`}
               </span>
             </h3>
             <p className="text-xs text-stone-500 mt-1 leading-relaxed">
-              Game-theoretic SHAP feature attribution for Online Assessment (Gate 2) clearance.
-              Strict separation: OA readiness does not guarantee interview or final offer selection.
+              See what&apos;s helping your online test score and what&apos;s holding it back.
             </p>
           </div>
 
@@ -144,20 +127,6 @@ export default function OAModelExplanation({ oaReadiness, onClose }) {
             </Button>
           )}
         </div>
-
-        {/* Demo Mode Callout */}
-        {isDemo && (
-          <div className="mt-4 rounded-xl bg-amber-50/90 border border-amber-200/90 px-4 py-3 text-xs text-amber-900 flex items-start gap-2.5">
-            <span className="font-mono font-bold uppercase text-[10px] bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full shrink-0 mt-0.5">
-              Synthetic Weights
-            </span>
-            <p className="leading-relaxed">
-              This classifier runs on synthetic baseline training data (`DEMO_MODEL`). Predictions
-              and SHAP attributions automatically re-calibrate once institutional OA records are
-              imported and retrained.
-            </p>
-          </div>
-        )}
 
         {/* Plain English Summary */}
         {explanation?.summary && (
@@ -171,16 +140,16 @@ export default function OAModelExplanation({ oaReadiness, onClose }) {
           <div className="lg:col-span-7">
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-stone-600">
-                SHAP Feature Impact (Positive vs. Drag)
+                What&apos;s Helping vs. Holding You Back
               </h4>
               <div className="flex items-center gap-3 text-[11px] font-medium">
                 <span className="inline-flex items-center gap-1.5 text-emerald-800">
                   <span className="w-2.5 h-2.5 rounded-sm bg-[#1B4332]" />
-                  Lifts odds
+                  Helps score
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-rose-800">
                   <span className="w-2.5 h-2.5 rounded-sm bg-rose-500" />
-                  Lowers odds
+                  Holds back
                 </span>
               </div>
             </div>
@@ -219,8 +188,8 @@ export default function OAModelExplanation({ oaReadiness, onClose }) {
                         boxShadow: "0 6px 18px rgba(28,25,23,0.08)",
                       }}
                       formatter={(val) => [
-                        `${val >= 0 ? "+" : ""}${Number(val).toFixed(3)} log-odds`,
-                        "SHAP Impact",
+                        `${val >= 0 ? "+" : ""}${Number(val).toFixed(2)}`,
+                        val >= 0 ? "Helps Score" : "Holds Back",
                       ]}
                     />
                     <Bar dataKey="shap" radius={[4, 4, 4, 4]} barSize={16}>
@@ -248,17 +217,17 @@ export default function OAModelExplanation({ oaReadiness, onClose }) {
             <div className="rounded-xl bg-[#FAF6F0] border border-[#E7DFD3] p-4 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-600">
-                  Feature Controllability
+                  Fixed Records
                 </span>
                 <Badge variant="neutral" size="sm">
-                  Constrained Policy
+                  Can&apos;t Be Changed
                 </Badge>
               </div>
 
               {lockedFactors.length > 0 ? (
                 <div className="space-y-1.5">
                   <p className="text-[11px] text-stone-500">
-                    Locked historical/academic attributes cannot be altered by simulations:
+                    Can&apos;t be changed — focus on the quick wins below instead:
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {lockedFactors.map((f, idx) => (
@@ -323,15 +292,15 @@ export default function OAModelExplanation({ oaReadiness, onClose }) {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-stone-700">
-                  Actionable Counterfactual Boosts
+                  Quick Wins to Boost Your Score
                 </h4>
                 <p className="text-xs text-stone-500 mt-0.5">
-                  Bounded improvement increments calculated against your current baseline.
+                  Tap a boost size to see how much each improvement raises your test chance.
                 </p>
               </div>
               <div className="flex items-center gap-1 bg-[#F3ECE1] p-1 rounded-xl border border-[#E3D8C8]">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 px-2">
-                  Step Window
+                  Boost
                 </span>
                 {BOOST_STEPS.map((step) => (
                   <button
@@ -401,15 +370,15 @@ export default function OAModelExplanation({ oaReadiness, onClose }) {
                       {!isPending && scaledLift != null ? (
                         <div className="flex items-center justify-between">
                           <Badge variant="verified" size="sm" className="font-mono tabular-nums">
-                            +{scaledLift}% est. lift
+                            +{scaledLift}% higher chance
                           </Badge>
                           <span className="text-xs font-mono tabular-nums font-bold text-[#1B4332]">
-                            {scaledScore}% OA
+                            {scaledScore}% test chance
                           </span>
                         </div>
                       ) : (
                         <Badge variant="warning" size="sm">
-                          Complete diagnostic test first
+                          Take diagnostic test first
                         </Badge>
                       )}
                     </div>

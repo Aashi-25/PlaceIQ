@@ -6,6 +6,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Lenis from "lenis";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import Layout from "./components/Layout";
+import { ToastProvider } from "./components/ui";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -41,7 +42,8 @@ export default function App() {
   }, []);
 
   return (
-    <Routes>
+    <ToastProvider>
+      <Routes>
       {/* Public routes */}
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
@@ -69,6 +71,7 @@ export default function App() {
 
       {/* Catch-all fallback */}
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+    </ToastProvider>
   );
 }

@@ -9,6 +9,7 @@ import {
   useResource,
 } from "../components/Placement";
 import { Badge, Button, EmptyState } from "../components/ui";
+import { RollingNumber, TabSelector } from "../components/motion";
 
 export default function StudentEligibility() {
   const { data, loading, error } = useResource("/api/student/eligibility");
@@ -43,13 +44,13 @@ export default function StudentEligibility() {
   return (
     <div className="space-y-6 sm:space-y-8">
       <PageTitle
-        title="My Company Eligibility"
-        eyebrow="Gate 1 · Deterministic Rules"
-        subtitle="Transparent comparison of your academic record against every campus recruiter policy."
+        title="Companies You Can Apply To"
+        eyebrow="1. Eligibility Check"
+        subtitle="See exactly how your CGPA, 10th/12th marks, branch, and backlogs match each company's rules."
         action={
           <Link to="/student/companies">
             <Button variant="secondary" size="sm">
-              Browse Campus Drives (POD) →
+              Browse Campus Drives →
             </Button>
           </Link>
         }
@@ -62,37 +63,45 @@ export default function StudentEligibility() {
           <div className="grid sm:grid-cols-3 gap-4">
             <Card className="p-4 sm:p-5">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
-                Eligible Drives
+                You Qualify For
               </span>
               <p className="text-3xl font-bold font-mono tabular-nums text-[#1B4332] mt-2">
-                {counts.eligible}{" "}
+                <RollingNumber value={counts.eligible} />{" "}
                 <span className="text-sm font-normal text-stone-400">/ {counts.total}</span>
               </p>
             </Card>
             <Card className="p-4 sm:p-5">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
-                Blocked by Policy
+                Blocked by Cutoffs
               </span>
               <p className="text-3xl font-bold font-mono tabular-nums text-rose-700 mt-2">
-                {counts.blocked}
+                <RollingNumber value={counts.blocked} />
               </p>
             </Card>
             <Card className="p-4 sm:p-5">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
-                Verification Needed
+                Needs Review
               </span>
               <p className="text-3xl font-bold font-mono tabular-nums text-amber-700 mt-2">
-                {counts.unknown}
+                <RollingNumber value={counts.unknown} />
               </p>
             </Card>
           </div>
 
           <Card
-            title="Rule-by-Rule Policy Matrix"
+            title="Company Rules Breakdown"
             action={
-              <Badge variant="neutral" size="sm" className="font-mono tabular-nums">
-                Showing {filtered.length} of {counts.total}
-              </Badge>
+              <TabSelector
+                tabs={[
+                  { id: "ALL", label: "All", count: counts.total },
+                  { id: "ELIGIBLE", label: "Eligible", count: counts.eligible },
+                  { id: "BLOCKED", label: "Blocked", count: counts.blocked },
+                ]}
+                activeTab={status}
+                onChange={setStatus}
+                layoutId="studentEligibilityStatusTab"
+                activeColor="bg-[#1B4332] text-[#FAF6F0]"
+              />
             }
           >
             <div className="grid md:grid-cols-3 gap-3 mb-5">

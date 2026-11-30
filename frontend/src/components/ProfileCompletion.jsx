@@ -11,7 +11,7 @@ export default function ProfileCompletion({ completion, compact = false }) {
   return (
     <Card
       variant={compact ? "tinted" : "default"}
-      title={compact ? null : "Technical profile completion"}
+      title={compact ? null : "Coding profile setup"}
       className={compact ? "p-4 sm:p-5" : ""}
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -41,7 +41,7 @@ export default function ProfileCompletion({ completion, compact = false }) {
               <span className="font-mono tabular-nums">{total}</span> platforms connected
             </p>
             <p className="text-xs text-stone-500 mt-0.5">
-              Connect handles and click Sync to refresh verified radar metrics.
+              Add your handles and click Sync to refresh your skill map.
             </p>
           </div>
         </div>

@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { Badge } from "./ui";
+import { SNAPPY_SPRING, getMotionTransition } from "./motion";
 
 export default function PlacementCopilot() {
   const { user, profile } = useAuth();
@@ -14,18 +15,20 @@ export default function PlacementCopilot() {
   const role = profile?.role || "STUDENT";
   const isStudent = role === "STUDENT";
 
+  const prefersReducedMotion = useReducedMotion();
+
   const defaultSuggestions = isStudent
     ? [
-        "Why am I locked out of TCS?",
-        "How does DSA affect my OA probability?",
-        "What should I improve to get selected?",
+        "Why am I blocked from some companies?",
+        "What should I improve this week?",
+        "How can I boost my online test chance?",
         "Summarize my placement profile",
       ]
     : [
-        "Which factors cause highest lockout?",
+        "Where are students getting stuck most?",
         "Summarize cohort placement risk",
-        "Which branch has highest lockout?",
-        "Recommended interventions for backlogs",
+        "Which branch has the most blocked students?",
+        "Recommended action plans for backlogs",
       ];
 
   const [messages, setMessages] = useState([
@@ -33,8 +36,8 @@ export default function PlacementCopilot() {
       id: "welcome",
       sender: "copilot",
       text: isStudent
-        ? "Hello! I am your **PlaceIQ Placement Copilot**. I have access to your live academic data, company eligibility, and OA readiness. How can I help you today?"
-        : "Hello Coordinator! I am the **PlaceIQ Analytics Copilot**. I have summarized your cohort's placement eligibility and risk distribution. What insights do you need?",
+        ? "Hi! I'm your **PlaceIQ Copilot**. Ask me about which companies you qualify for, your online test chance, or what to improve next."
+        : "Hello Coordinator! I'm the **PlaceIQ Analytics Copilot**. I have your cohort's eligibility and readiness summary ready. What would you like to check?",
       time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     },
   ]);
@@ -167,8 +170,8 @@ export default function PlacementCopilot() {
             initial={{ opacity: 0, y: 24, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.96 }}
-            transition={{ duration: 0.18 }}
-            className="fixed bottom-20 right-5 w-96 max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-6.5rem)] bg-[#FFFDF9] rounded-2xl shadow-2xl border border-[#DFD4C2] flex flex-col z-50 overflow-hidden font-sans"
+            transition={getMotionTransition(prefersReducedMotion, SNAPPY_SPRING)}
+            className="fixed bottom-20 right-5 w-96 max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-6.5rem)] bg-[#FFFDF9] rounded-[28px] shadow-2xl border border-[#DFD4C2] flex flex-col z-50 overflow-hidden font-sans"
           >
             <div className="p-3.5 bg-stone-900 text-white flex items-center justify-between border-b border-stone-800">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -183,7 +186,7 @@ export default function PlacementCopilot() {
                     </Badge>
                   </h3>
                   <p className="text-[10px] text-emerald-100/75 truncate">
-                    Diagnostic Q&amp;A grounded in live data
+                    Ask about your scores, companies &amp; next steps
                   </p>
                 </div>
               </div>

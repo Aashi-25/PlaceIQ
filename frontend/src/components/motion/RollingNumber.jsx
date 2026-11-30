@@ -1,12 +1,13 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import { SMOOTH_SPRING, getMotionTransition } from "./motionConfig";
 
-function DigitColumn({ digit }) {
+function DigitColumn({ digit, prefersReducedMotion }) {
   return (
     <div className="h-[1em] overflow-hidden inline-block relative leading-none">
       <motion.div
         initial={false}
         animate={{ y: `-${digit * 10}%` }}
-        transition={{ type: "spring", stiffness: 280, damping: 28 }}
+        transition={getMotionTransition(prefersReducedMotion, SMOOTH_SPRING)}
         className="flex flex-col items-center"
       >
         {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
@@ -20,13 +21,22 @@ function DigitColumn({ digit }) {
 }
 
 export function RollingNumber({ value, prefix = "", suffix = "", className = "" }) {
-  const numStr = String(Math.round(value));
+  const prefersReducedMotion = useReducedMotion();
+  const safeVal = Number.isFinite(Number(value)) ? Math.round(Number(value)) : 0;
+  const numStr = String(safeVal);
+
   return (
-    <span className={`inline-flex items-center font-mono ${className}`}>
+    <span className={`inline-flex items-center font-mono tabular-nums ${className}`}>
       {prefix && <span>{prefix}</span>}
       {numStr.split("").map((char, idx) => {
         if (/\d/.test(char)) {
-          return <DigitColumn key={idx} digit={parseInt(char, 10)} />;
+          return (
+            <DigitColumn
+              key={idx}
+              digit={parseInt(char, 10)}
+              prefersReducedMotion={prefersReducedMotion}
+            />
+          );
         }
         return <span key={idx}>{char}</span>;
       })}

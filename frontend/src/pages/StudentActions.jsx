@@ -12,8 +12,8 @@ export default function StudentActions() {
     <div className="space-y-6 sm:space-y-8">
       <PageTitle
         title="Your Action Plan"
-        eyebrow="Remediation & TPC Support"
-        subtitle="Practical, prioritized steps inferred from eligibility restrictions and coordinator reviews."
+        eyebrow="Next Steps & T&P Support"
+        subtitle="Simple, prioritized steps based on your eligibility checks, test scores, and coordinator reviews."
         action={
           <Link to="/student/profile">
             <Button variant="secondary" size="sm">

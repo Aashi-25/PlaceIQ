@@ -63,16 +63,16 @@ export default function Dashboard() {
           <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <Metric label="Total students" value={data.total_students} />
             <Metric
-              label="Campus eligible"
+              label="Eligible (≥1 drive)"
               value={data.eligible_students}
-              detail="Eligible for at least one company-role opportunity"
-              badge={<Badge variant="eligible" size="sm">Cleared &ge;1</Badge>}
+              detail="Qualifies for at least one company role"
+              badge={<Badge variant="eligible" size="sm">Eligible</Badge>}
             />
             <Metric
-              label="Eligibility restricted"
+              label="Blocked from ≥1 drive"
               value={data.eligibility_locked}
-              detail="Blocked from at least one opportunity; may qualify elsewhere"
-              badge={<Badge variant="warning" size="sm">Partial Lock</Badge>}
+              detail="Blocked by a cutoff on at least one drive; may qualify elsewhere"
+              badge={<Badge variant="warning" size="sm">Restricted</Badge>}
             />
             <Metric
               label="Needs verification"
@@ -83,7 +83,7 @@ export default function Dashboard() {
           </div>
 
           <div className="grid lg:grid-cols-2 gap-6">
-            <Card title="Recorded recruitment funnel" subtitle={data.funnel_note}>
+            <Card title="Where Students Are Getting Stuck" subtitle={data.funnel_note}>
               {!data.funnel.length ? (
                 <EmptyState
                   title="No historical rounds imported yet"

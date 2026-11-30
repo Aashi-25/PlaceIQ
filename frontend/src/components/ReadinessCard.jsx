@@ -1,5 +1,6 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Badge, Button, Card } from "./ui";
+import { RollingNumber, SMOOTH_SPRING, getMotionTransition } from "./motion";
 
 export default function ReadinessCard({
   label,
@@ -30,23 +31,25 @@ export default function ReadinessCard({
           : { bar: "bg-rose-500", text: "text-rose-700" };
 
   const statusMeta =
-    status === "MODEL"
-      ? { variant: "verified", text: "Institutional ML" }
-      : status === "DEMO_MODEL"
-        ? { variant: "demo", text: "DEMO_MODEL" }
-        : status === "PARTIAL"
-          ? { variant: "warning", text: "Partial Evidence" }
-          : status === "HEURISTIC"
-            ? { variant: "neutral", text: "Readiness Indicator" }
-            : status === "UNAVAILABLE"
-              ? { variant: "neutral", text: "Awaiting Data" }
-              : null;
+    status === "PARTIAL"
+      ? { variant: "warning", text: "Partial Data" }
+      : status === "UNAVAILABLE"
+        ? { variant: "neutral", text: "Needs Data" }
+        : displayScore != null
+          ? displayScore >= 70
+            ? { variant: "eligible", text: "Strong" }
+            : displayScore >= 45
+              ? { variant: "warning", text: "Moderate" }
+              : { variant: "blocked", text: "Needs Focus" }
+          : null;
+
+  const prefersReducedMotion = useReducedMotion();
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22 }}
+      transition={getMotionTransition(prefersReducedMotion, SMOOTH_SPRING)}
       className="h-full"
     >
       <Card
@@ -65,12 +68,7 @@ export default function ReadinessCard({
             )}
           </div>
 
-          {modelName && (
-            <p className="text-[11px] font-mono tabular-nums text-stone-500 mb-2 truncate">
-              {modelName}
-              {modelVersion ? ` · ${modelVersion}` : ""}
-            </p>
-          )}
+          {modelName && null}
 
           {isUnavailable ? (
             <div className="py-1.5">
@@ -85,7 +83,7 @@ export default function ReadinessCard({
             <div>
               <div className="flex items-baseline gap-1.5">
                 <span className={`text-3xl sm:text-4xl font-bold tracking-tight font-mono tabular-nums ${tone.text}`}>
-                  {displayScore != null ? displayScore : "—"}
+                  {displayScore != null ? <RollingNumber value={displayScore} /> : "—"}
                 </span>
                 <span className="text-xs font-semibold font-mono tabular-nums text-stone-400">
                   {status === "MODEL" || status === "DEMO_MODEL" ? "%" : "/ 100"}
@@ -94,7 +92,7 @@ export default function ReadinessCard({
 
               {isPartial && (
                 <p className="text-[11px] font-semibold text-amber-800 mt-1.5">
-                  Limited evidence coverage — provisional estimate
+                  Add more coding profiles or projects for a sharper estimate
                 </p>
               )}
 
@@ -112,16 +110,18 @@ export default function ReadinessCard({
             {(cov != null || confidence) && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-stone-500 font-medium">Evidence coverage</span>
+                  <span className="text-stone-500 font-medium">Data connected</span>
                   <span className="font-mono tabular-nums font-semibold text-stone-700">
                     {cov ?? 0}%
                     {confidence ? ` · ${confidence}` : ""}
                   </span>
                 </div>
                 <div className="w-full h-1.5 rounded-full bg-[#EFE7DA] overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${tone.bar}`}
-                    style={{ width: `${Math.min(100, Math.max(0, cov ?? 0))}%` }}
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.min(100, Math.max(0, cov ?? 0))}%` }}
+                    transition={getMotionTransition(prefersReducedMotion, SMOOTH_SPRING)}
+                    className={`h-full rounded-full ${tone.bar}`}
                   />
                 </div>
               </div>
@@ -137,8 +137,8 @@ export default function ReadinessCard({
               >
                 {actionText ||
                   (status === "MODEL" || status === "DEMO_MODEL"
-                    ? "Why this estimate?"
-                    : "View breakdown")}
+                    ? "See what drives this"
+                    : "See score details")}
               </Button>
             )}
           </div>

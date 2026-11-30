@@ -1,7 +1,9 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Badge, Button, Card } from "./ui";
+import { SNAPPY_SPRING, getMotionTransition } from "./motion";
 
 export default function InterviewReadinessModal({ readiness, onClose }) {
+  const prefersReducedMotion = useReducedMotion();
   if (!readiness) return null;
 
   const {
@@ -26,9 +28,9 @@ export default function InterviewReadinessModal({ readiness, onClose }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.98 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.2 }}
+      initial={{ opacity: 0, y: 12, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={getMotionTransition(prefersReducedMotion, SNAPPY_SPRING)}
     >
       <Card className="max-h-[85vh] overflow-y-auto space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#EFE7DA]">
@@ -38,14 +40,14 @@ export default function InterviewReadinessModal({ readiness, onClose }) {
                 {band} BAND
               </Badge>
               <Badge variant="neutral" size="sm" className="font-mono tabular-nums">
-                Coverage: {coverage_pct}%
+                Data connected: {coverage_pct}%
               </Badge>
             </div>
             <h3 className="text-xl font-bold tracking-tight text-stone-900">
-              Gate 3 · Interview Readiness Heuristic
+              3. Interview Readiness Breakdown
             </h3>
             <p className="text-xs text-stone-500">
-              Multi-layer technical evidence &amp; engineering preparation breakdown
+              How your projects, coding practice, and core CS skills add up for interviews
             </p>
           </div>
 

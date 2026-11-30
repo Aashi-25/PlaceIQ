@@ -7,14 +7,14 @@ const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
 function getRouteMeta(pathname) {
   if (pathname.startsWith("/student/dashboard")) return { section: "Student", title: "Placement Readiness" };
-  if (pathname.startsWith("/student/eligibility")) return { section: "Student", title: "My Eligibility" };
-  if (pathname.startsWith("/student/companies")) return { section: "Student", title: "Campus Drives (POD)" };
-  if (pathname.startsWith("/student/profile")) return { section: "Student", title: "Skill & Evidence Profile" };
-  if (pathname.startsWith("/student/actions")) return { section: "Student", title: "Action Plan" };
-  if (pathname.startsWith("/students/")) return { section: "TPC Workspace", title: "Candidate Diagnostic" };
+  if (pathname.startsWith("/student/eligibility")) return { section: "Student", title: "Companies You Can Apply To" };
+  if (pathname.startsWith("/student/companies")) return { section: "Student", title: "Campus Drives" };
+  if (pathname.startsWith("/student/profile")) return { section: "Student", title: "Coding Profiles & Projects" };
+  if (pathname.startsWith("/student/actions")) return { section: "Student", title: "Your Action Plan" };
+  if (pathname.startsWith("/students/")) return { section: "TPC Workspace", title: "Student Readiness Review" };
   if (pathname.startsWith("/companies")) return { section: "TPC Workspace", title: "Company Opportunities" };
   if (pathname.startsWith("/upload")) return { section: "TPC Workspace", title: "Placement Data Imports" };
-  if (pathname.startsWith("/interventions")) return { section: "TPC Workspace", title: "Readiness Action Plans" };
+  if (pathname.startsWith("/interventions")) return { section: "TPC Workspace", title: "Action Plans" };
   if (pathname.startsWith("/admin")) return { section: "System", title: "Administration" };
   return { section: "TPC Workspace", title: "Cohort Overview" };
 }
@@ -93,7 +93,9 @@ export default function Navbar({ onToggleSidebar, isSidebarOpen }) {
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="w-9 h-9 rounded-full border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 hover:text-stone-900 transition-all flex items-center justify-center shrink-0 active:scale-95"
+          className={`w-9 h-9 rounded-full border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 hover:text-stone-900 transition-all items-center justify-center shrink-0 active:scale-95 ${
+            isSidebarOpen ? "flex md:hidden" : "flex"
+          }`}
           title={isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
           aria-label="Toggle navigation"
           aria-expanded={isSidebarOpen}

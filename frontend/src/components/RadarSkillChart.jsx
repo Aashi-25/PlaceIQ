@@ -14,8 +14,8 @@ import { motion, AnimatePresence } from "framer-motion";
 
 export default function RadarSkillChart({
   skills = [],
-  title = "Skill Readiness Radar",
-  subtitle = "Multidimensional competence polygon mapping technical, algorithmic, and academic signals.",
+  title = "Your Skill Map",
+  subtitle = "See how your coding, core CS, projects, tests, and academics balance out.",
 }) {
   const [hoveredAxis, setHoveredAxis] = useState(null);
 
@@ -104,7 +104,7 @@ export default function RadarSkillChart({
       : null;
 
   return (
-    <div className="rounded-2xl bg-[#FFFDF9] p-5 sm:p-6 border border-[#E7DFD3] shadow-[0_1px_2px_rgba(28,25,23,0.04)] space-y-6">
+    <div className="rounded-[28px] bg-[#FFFDF9] p-5 sm:p-6 border border-stone-200/90 border-b-2 border-b-stone-300/80 shadow-[0_6px_20px_-6px_rgba(28,25,23,0.09),0_2px_4px_rgba(28,25,23,0.05),inset_0_1px_0_rgba(255,255,255,0.95)] space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EFE7DA] pb-4">
         <div>
@@ -114,17 +114,17 @@ export default function RadarSkillChart({
               {title}
             </h3>
             <span className="px-2.5 py-0.5 rounded-full bg-[#E7F0EA] text-[#143325] text-[10px] font-semibold uppercase tracking-wider border border-[#BBD4C3]">
-              Interactive Web
+              Interactive
             </span>
           </div>
           <p className="text-xs text-stone-500 mt-1 max-w-xl leading-relaxed">{subtitle}</p>
         </div>
 
         {/* Global Average Pill & Evidence Count */}
-        <div className="flex items-center gap-3 bg-[#FAF6F0] px-4 py-2 rounded-xl border border-[#E7DFD3] self-start sm:self-auto">
+        <div className="flex items-center gap-3 bg-[#FAF6F0] px-4 py-2 rounded-2xl border border-[#E7DFD3] self-start sm:self-auto">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
-              Assessed Balance
+              Average Score
             </p>
             <p className="text-lg font-mono tabular-nums font-bold text-[#1B4332] leading-tight">
               {avgScore != null ? (
@@ -133,11 +133,11 @@ export default function RadarSkillChart({
                   <span className="text-xs text-stone-400 font-normal"> / 100</span>
                 </>
               ) : (
-                <span className="text-sm text-stone-400 font-semibold">Awaiting Data</span>
+                <span className="text-sm text-stone-400 font-semibold">Needs Data</span>
               )}
             </p>
             <p className="text-[10px] font-mono tabular-nums text-stone-500 font-medium">
-              {availableAxes.length} of {numAxes} dimensions assessed
+              {availableAxes.length} of {numAxes} areas connected
             </p>
           </div>
         </div>
@@ -417,10 +417,10 @@ export default function RadarSkillChart({
                     <>
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
-                          Inspecting Vector
+                          Skill Detail
                         </span>
                         <span className="font-mono text-xs font-bold text-stone-500">
-                          Dimension #{hoveredAxis + 1}
+                          Area #{hoveredAxis + 1}
                         </span>
                       </div>
                       <h4 className="text-base font-extrabold text-stone-900">
@@ -431,21 +431,21 @@ export default function RadarSkillChart({
                           {Math.round(axes[hoveredAxis].score)}
                         </span>
                         <span className="text-xs font-bold text-stone-400 uppercase">
-                          / 100 benchmark
+                          / 100 score
                         </span>
                       </div>
                       <p className="text-xs text-stone-600 leading-relaxed">
-                        {axes[hoveredAxis].source || "Evidence derived from student records."}
+                        {axes[hoveredAxis].source || "Based on your synced records."}
                       </p>
                     </>
                   ) : (
                     <>
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-200">
-                          Unassessed Dimension
+                          Not Connected Yet
                         </span>
                         <span className="font-mono text-xs font-bold text-stone-400">
-                          Dimension #{hoveredAxis + 1}
+                          Area #{hoveredAxis + 1}
                         </span>
                       </div>
                       <h4 className="text-base font-extrabold text-stone-900">
@@ -455,12 +455,12 @@ export default function RadarSkillChart({
                         <span className="text-2xl font-black font-mono text-stone-400">
                           —
                         </span>
-                        <span className="text-xs font-bold text-amber-700 uppercase">
-                          {axes[hoveredAxis].label || "Missing data (Not 0)"}
+                        <span className="text-xs font-bold text-amber-700">
+                          Not connected yet — add your handle in Profile
                         </span>
                       </div>
                       <p className="text-xs text-stone-600 leading-relaxed">
-                        {axes[hoveredAxis].source || "No institutional assessment or connected platform data recorded yet."}
+                        {axes[hoveredAxis].source || "Connect your coding handle or project in Profile to score this area."}
                       </p>
                     </>
                   )}
@@ -469,18 +469,18 @@ export default function RadarSkillChart({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-extrabold uppercase tracking-widest text-stone-500 bg-stone-200/60 px-2 py-0.5 rounded-full">
-                      Radar Summary
+                      Skill Summary
                     </span>
                     <span className="text-[10px] text-stone-400 font-bold uppercase">
-                      Hover to inspect
+                      Hover or tap to inspect
                     </span>
                   </div>
                   <h4 className="text-base font-extrabold text-stone-900">
-                    Multidimensional Symmetry
+                    How Your Skills Balance
                   </h4>
                   <p className="text-xs text-stone-600 leading-relaxed">
-                    Hover over any vertex or label on the spider web to view individual evidence sources,
-                    weighting signals, and score contributions. Missing dimensions are not treated as zero.
+                    Hover over any point on the chart to see where the score comes from.
+                    Unconnected platforms are never counted as zero.
                   </p>
                 </div>
               )}
@@ -503,7 +503,7 @@ export default function RadarSkillChart({
 
             <div className="p-4 rounded-2xl bg-[#FFFDF9] border border-[#E7DFD3] min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-700">
-                ▲ Growth Opportunity
+                ▲ Room to Grow
               </p>
               <p className="text-xs sm:text-sm font-semibold text-stone-900 mt-1 leading-snug">
                 {growthArea?.axis || "—"}
@@ -573,11 +573,11 @@ export default function RadarSkillChart({
           <div className="pt-3 mt-2 border-t border-[#EFE7DA] flex flex-wrap items-center gap-4 text-[11px] text-stone-500">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
-              Assessed dimension
+              Connected skill
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full border border-dashed border-stone-400 bg-[#FAF6F0]" />
-              Dashed axis = unsynced / not yet assessed (never treated as 0)
+              Dashed = not connected yet (add handle in Profile; never counted as 0)
             </span>
           </div>
         </div>

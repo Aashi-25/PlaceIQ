@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import api from "../api/axios";
 import { useResource } from "../components/Placement";
 import ReadinessCard from "../components/ReadinessCard";
@@ -7,7 +8,8 @@ import ScoreBreakdown from "../components/ScoreBreakdown";
 import OAModelExplanation from "../components/OAModelExplanation";
 import RadarSkillChart from "../components/RadarSkillChart";
 import InterviewReadinessModal from "../components/InterviewReadinessModal";
-import { Badge, Button, Card, CardSkeleton, EmptyState, MetricSkeleton } from "../components/ui";
+import { Badge, Button, Card, CardSkeleton, EmptyState, MetricSkeleton, useToast } from "../components/ui";
+import { RollingNumber, staggerContainer, fadeUpItem, SMOOTH_SPRING, getMotionTransition } from "../components/motion";
 
 export default function StudentDashboard() {
   const { data, loading, error } = useResource("/api/student/dashboard");
@@ -16,6 +18,8 @@ export default function StudentDashboard() {
   const [downloading, setDownloading] = useState(false);
   const [downloadErr, setDownloadErr] = useState(null);
   const oaSectionRef = useRef(null);
+  const toast = useToast();
+  const prefersReducedMotion = useReducedMotion();
 
   const handleDownloadDossier = async () => {
     setDownloading(true);
@@ -34,8 +38,9 @@ export default function StudentDashboard() {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
+      toast.success("PDF report downloaded!");
     } catch (err) {
-      let errMsg = "Failed to export dossier PDF. Please try again.";
+      let errMsg = "Failed to export report PDF. Please try again.";
       if (err.response?.data instanceof Blob) {
         try {
           const text = await err.response.data.text();
@@ -46,6 +51,7 @@ export default function StudentDashboard() {
         }
       }
       setDownloadErr(errMsg);
+      toast.error(errMsg);
     } finally {
       setDownloading(false);
     }
@@ -123,7 +129,7 @@ export default function StudentDashboard() {
             Hi, {student.name}
           </h1>
           <p className="text-xs sm:text-sm text-stone-500 mt-1">
-            Stage-gated readiness diagnostics across deterministic eligibility, ML OA clearance, and interview depth.
+            Your 3-step placement check: companies you qualify for, online test chance, and interview readiness.
           </p>
         </div>
 
@@ -139,7 +145,7 @@ export default function StudentDashboard() {
             </svg>
           }
         >
-          {downloading ? "Generating PDF..." : "Download PDF Dossier"}
+          {downloading ? "Creating PDF..." : "Download Report (PDF)"}
         </Button>
       </div>
 
@@ -150,196 +156,219 @@ export default function StudentDashboard() {
       )}
 
       {/* Top KPI Bento Strip (4 cards) */}
-      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {/* KPI 1: Opportunity Lockout Index */}
-        <Card className="flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
-                Opportunity Access
-              </span>
-              <Badge
-                variant={
-                  (eligibility.lockout_index ?? 100) <= 25
-                    ? "eligible"
-                    : (eligibility.lockout_index ?? 100) <= 60
-                      ? "warning"
-                      : "blocked"
-                }
-                size="sm"
-                className="font-mono tabular-nums"
-              >
-                {eligibility.lockout_index ?? 0}% Locked
-              </Badge>
-            </div>
-            <p className="text-3xl font-bold tracking-tight font-mono tabular-nums text-[#1B4332]">
-              {eligibility.eligible_companies}{" "}
-              <span className="text-base font-normal text-stone-400">
-                / {eligibility.total_companies}
-              </span>
-            </p>
-            <p className="text-xs text-stone-500 mt-1">
-              Eligible across configured drives
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-[#EFE7DA]">
-            <div className="flex justify-between text-[11px] mb-1.5">
-              <span className="text-stone-500">Eligible share</span>
-              <span className="font-mono tabular-nums font-semibold text-stone-800">{eligPct}%</span>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-[#EFE7DA] overflow-hidden">
-              <div
-                className="h-full rounded-full bg-[#1B4332] transition-all duration-500"
-                style={{ width: `${eligPct}%` }}
-              />
-            </div>
-          </div>
-        </Card>
-
-        {/* KPI 2: Gate 1 Policy Status */}
-        <Card className="flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
-                Gate 1 · Policy Rules
-              </span>
-              <Badge
-                variant={eligibility.blocked_companies === 0 ? "eligible" : "warning"}
-                dot
-                size="sm"
-              >
-                {eligibility.blocked_companies === 0 ? "Clear" : "Restricted"}
-              </Badge>
-            </div>
-            <p className="text-3xl font-bold tracking-tight font-mono tabular-nums text-stone-900">
-              {eligibility.blocked_companies}
-              <span className="text-sm font-sans font-medium text-stone-500 ml-1.5">blocked</span>
-            </p>
-            <p className="text-xs text-stone-500 mt-1 font-mono tabular-nums">
-              CGPA {student.cgpa ?? "—"} · Backlogs {student.active_backlogs ?? 0}
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-[#EFE7DA]">
-            <Link to="/student/eligibility">
-              <Button variant="ghost" size="sm" className="w-full justify-between px-2 text-[#1B4332]" rightIcon={<span>→</span>}>
-                Inspect criteria
-              </Button>
-            </Link>
-          </div>
-        </Card>
-
-        {/* KPI 3: Gate 2 OA ML Probability */}
-        <Card className="flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
-                Gate 2 · OA Clearance
-              </span>
-              <Badge
-                variant={
-                  oaStatus === "MODEL"
-                    ? "verified"
-                    : oaStatus === "DEMO_MODEL"
-                      ? "demo"
-                      : "neutral"
-                }
-                dot
-                size="sm"
-              >
-                {oaStatus || "Awaiting"}
-              </Badge>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <p
-                className={`text-3xl font-bold tracking-tight font-mono tabular-nums ${
-                  isOaReady
-                    ? "text-[#1B4332]"
-                    : isOaModerate
-                      ? "text-amber-700"
-                      : "text-rose-700"
-                }`}
-              >
-                {oaScore != null ? `${oaScore}%` : "—"}
-              </p>
-            </div>
-            <p className="text-[11px] font-mono tabular-nums text-stone-500 mt-1 truncate">
-              {oa_readiness?.model_name || "SHAP Classifier"}
-              {oa_readiness?.confidence ? ` · ${oa_readiness.confidence}` : ""}
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-[#EFE7DA]">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="w-full justify-between px-2 text-[#1B4332]"
-              rightIcon={<span>↓</span>}
-              onClick={() => oaSectionRef.current?.scrollIntoView({ behavior: "smooth" })}
-            >
-              Inspect SHAP drivers
-            </Button>
-          </div>
-        </Card>
-
-        {/* KPI 4: Gate 3 Interview Readiness */}
-        <Card className="flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
-                Gate 3 · Interview Prep
-              </span>
-              {interviewData?.band && (
+      <motion.div
+        variants={staggerContainer}
+        initial="hidden"
+        animate="show"
+        className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4"
+      >
+        {/* KPI 1: Companies You Can Apply To */}
+        <motion.div variants={fadeUpItem}>
+          <Card className="flex flex-col justify-between h-full">
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                  Companies You Can Apply To
+                </span>
                 <Badge
                   variant={
-                    interviewData.band === "STRONG" || interviewData.band === "HIGH"
+                    (eligibility.lockout_index ?? 100) <= 25
                       ? "eligible"
-                      : interviewData.band === "MODERATE"
+                      : (eligibility.lockout_index ?? 100) <= 60
                         ? "warning"
                         : "blocked"
                   }
                   size="sm"
+                  className="font-mono tabular-nums"
                 >
-                  {interviewData.band}
+                  {eligPct}% Open
                 </Badge>
-              )}
+              </div>
+              <p className="text-3xl font-bold tracking-tight font-mono tabular-nums text-[#1B4332]">
+                <RollingNumber value={eligibility.eligible_companies} />{" "}
+                <span className="text-base font-normal text-stone-400">
+                  / {eligibility.total_companies}
+                </span>
+              </p>
+              <p className="text-xs text-stone-500 mt-1">
+                You qualify for {eligibility.eligible_companies} of {eligibility.total_companies} companies
+              </p>
             </div>
-            <p className="text-3xl font-bold tracking-tight font-mono tabular-nums text-[#1B4332]">
-              {interviewScore != null ? interviewScore : "—"}
-              {interviewScore != null && (
-                <span className="text-sm font-normal text-stone-400"> / 100</span>
-              )}
-            </p>
-            <p className="text-xs text-stone-500 mt-1 font-mono tabular-nums">
-              Evidence coverage: {interviewData?.coverage_pct ?? 0}%
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-[#EFE7DA]">
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={!interviewData}
-              className="w-full justify-between px-2 text-[#1B4332]"
-              rightIcon={<span>→</span>}
-              onClick={() => setBreakdownView(breakdownView === "interview" ? null : "interview")}
-            >
-              Open rubric breakdown
-            </Button>
-          </div>
-        </Card>
-      </div>
+            <div className="mt-4 pt-3 border-t border-[#EFE7DA]">
+              <div className="flex justify-between text-[11px] mb-1.5">
+                <span className="text-stone-500">Eligible share</span>
+                <span className="font-mono tabular-nums font-semibold text-stone-800">{eligPct}%</span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-[#EFE7DA] overflow-hidden">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${eligPct}%` }}
+                  transition={getMotionTransition(prefersReducedMotion, SMOOTH_SPRING)}
+                  className="h-full rounded-full bg-[#1B4332]"
+                />
+              </div>
+            </div>
+          </Card>
+        </motion.div>
+
+        {/* KPI 2: Step 1 Eligibility */}
+        <motion.div variants={fadeUpItem}>
+          <Card className="flex flex-col justify-between h-full">
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                  1. Eligibility Check
+                </span>
+                <Badge
+                  variant={eligibility.blocked_companies === 0 ? "eligible" : "warning"}
+                  dot
+                  size="sm"
+                >
+                  {eligibility.blocked_companies === 0 ? "All Clear" : "Some Blocked"}
+                </Badge>
+              </div>
+              <p className="text-3xl font-bold tracking-tight font-mono tabular-nums text-stone-900">
+                <RollingNumber value={eligibility.blocked_companies} />
+                <span className="text-sm font-sans font-medium text-stone-500 ml-1.5">blocked</span>
+              </p>
+              <p className="text-xs text-stone-500 mt-1 font-mono tabular-nums">
+                CGPA {student.cgpa ?? "—"} · Backlogs {student.active_backlogs ?? 0}
+              </p>
+            </div>
+            <div className="mt-4 pt-3 border-t border-[#EFE7DA]">
+              <Link to="/student/eligibility">
+                <Button variant="ghost" size="sm" className="w-full justify-between px-2 text-[#1B4332]" rightIcon={<span>→</span>}>
+                  See blocked rules
+                </Button>
+              </Link>
+            </div>
+          </Card>
+        </motion.div>
+
+        {/* KPI 3: Step 2 Online Test Chance */}
+        <motion.div variants={fadeUpItem}>
+          <Card className="flex flex-col justify-between h-full">
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                  2. Online Test Chance
+                </span>
+                <Badge
+                  variant={
+                    oaScore == null
+                      ? "neutral"
+                      : isOaReady
+                        ? "eligible"
+                        : isOaModerate
+                          ? "warning"
+                          : "blocked"
+                  }
+                  dot
+                  size="sm"
+                >
+                  {oaScore == null ? "Needs Data" : isOaReady ? "Strong" : isOaModerate ? "Moderate" : "Needs Focus"}
+                </Badge>
+              </div>
+              <div className="flex items-baseline gap-1.5">
+                <p
+                  className={`text-3xl font-bold tracking-tight font-mono tabular-nums ${
+                    isOaReady
+                      ? "text-[#1B4332]"
+                      : isOaModerate
+                        ? "text-amber-700"
+                        : "text-rose-700"
+                  }`}
+                >
+                  {oaScore != null ? <RollingNumber value={oaScore} suffix="%" /> : "—"}
+                </p>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-[#EFE7DA] overflow-hidden mt-2.5">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.min(100, Math.max(0, oaScore ?? 0))}%` }}
+                  transition={getMotionTransition(prefersReducedMotion, SMOOTH_SPRING)}
+                  className={`h-full rounded-full ${
+                    isOaReady ? "bg-[#1B4332]" : isOaModerate ? "bg-amber-500" : "bg-rose-500"
+                  }`}
+                />
+              </div>
+            </div>
+            <div className="mt-4 pt-3 border-t border-[#EFE7DA]">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-between px-2 text-[#1B4332]"
+                rightIcon={<span>↓</span>}
+                onClick={() => oaSectionRef.current?.scrollIntoView({ behavior: "smooth" })}
+              >
+                See what drives this
+              </Button>
+            </div>
+          </Card>
+        </motion.div>
+
+        {/* KPI 4: Step 3 Interview Readiness */}
+        <motion.div variants={fadeUpItem}>
+          <Card className="flex flex-col justify-between h-full">
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                  3. Interview Readiness
+                </span>
+                {interviewData?.band && (
+                  <Badge
+                    variant={
+                      interviewData.band === "STRONG" || interviewData.band === "HIGH"
+                        ? "eligible"
+                        : interviewData.band === "MODERATE"
+                          ? "warning"
+                          : "blocked"
+                    }
+                    size="sm"
+                  >
+                    {interviewData.band}
+                  </Badge>
+                )}
+              </div>
+              <p className="text-3xl font-bold tracking-tight font-mono tabular-nums text-[#1B4332]">
+                {interviewScore != null ? <RollingNumber value={interviewScore} /> : "—"}
+                {interviewScore != null && (
+                  <span className="text-sm font-normal text-stone-400"> / 100</span>
+                )}
+              </p>
+              <p className="text-xs text-stone-500 mt-1 font-mono tabular-nums">
+                Profile data connected: {interviewData?.coverage_pct ?? 0}%
+              </p>
+            </div>
+            <div className="mt-4 pt-3 border-t border-[#EFE7DA]">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={!interviewData}
+                className="w-full justify-between px-2 text-[#1B4332]"
+                rightIcon={<span>→</span>}
+                onClick={() => setBreakdownView(breakdownView === "interview" ? null : "interview")}
+              >
+                See score details
+              </Button>
+            </div>
+          </Card>
+        </motion.div>
+      </motion.div>
 
       {/* Main Asymmetric 2-Column Grid */}
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         {/* Left Column (5 cols): Verdict & Track Readiness Cards */}
         <div className="lg:col-span-5 space-y-5">
           <Card
-            title="Diagnostic Verdict & Key Drivers"
+            title="What's Helping & Holding You Back"
             action={
               <Badge
                 variant={isOaReady ? "eligible" : isOaModerate ? "warning" : "blocked"}
                 dot
                 size="md"
               >
-                {isOaReady ? "OA Ready" : isOaModerate ? "Moderate" : "At-Risk"}
+                {isOaReady ? "Test Ready" : isOaModerate ? "Getting There" : "Needs Focus"}
               </Badge>
             }
           >
@@ -347,7 +376,7 @@ export default function StudentDashboard() {
               {/* Strengths */}
               <div className="p-3.5 rounded-xl bg-[#E7F0EA]/65 border border-[#BBD4C3]/80 space-y-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#143325]">
-                  Lifting Readiness
+                  What&apos;s Helping You
                 </p>
                 {positiveDrivers.length > 0 ? (
                   <ul className="space-y-1.5 text-xs">
@@ -391,7 +420,7 @@ export default function StudentDashboard() {
               {/* Gaps & Lockouts */}
               <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200/80 space-y-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-900">
-                  Drag &amp; Lockout Risks
+                  What&apos;s Holding You Back
                 </p>
                 {negativeDrivers.length > 0 ? (
                   <ul className="space-y-1.5 text-xs">
@@ -432,7 +461,7 @@ export default function StudentDashboard() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-1 gap-4">
             {tracks?.product && (
               <ReadinessCard
-                label="Product Engineering Track"
+                label="Product Companies"
                 score={tracks.product.score}
                 status={tracks.product.status}
                 confidence={tracks.product.confidence}
@@ -445,7 +474,7 @@ export default function StudentDashboard() {
             )}
             {tracks?.service && (
               <ReadinessCard
-                label="Service & Consulting Track"
+                label="IT & Service Roles"
                 score={tracks.service.score}
                 status={tracks.service.status}
                 confidence={tracks.service.confidence}
@@ -458,12 +487,12 @@ export default function StudentDashboard() {
             )}
             {technical_readiness && (
               <ReadinessCard
-                label="Technical Evidence Signal"
+                label="Core Tech & Coding"
                 score={technical_readiness.score}
                 status={technical_readiness.status}
                 confidence={technical_readiness.confidence}
                 evidenceCoverage={technical_readiness.evidence_coverage}
-                detail="Weighted verified coding, DSA & projects."
+                detail="Combined score from coding platforms, DSA, and projects."
               />
             )}
           </div>
@@ -473,8 +502,8 @@ export default function StudentDashboard() {
         <div className="lg:col-span-7 space-y-5">
           <RadarSkillChart
             skills={data.radar_skills || []}
-            title="BPIT Placement Readiness Radar"
-            subtitle="Multi-dimensional spider polygon mapping competitive coding, core CS, project depth, engineering practice, OA, and academics."
+            title="Your Skill Map"
+            subtitle="See how your coding practice, core CS, projects, online tests, and academics stack up."
           />
 
           {breakdownView && (
@@ -487,7 +516,7 @@ export default function StudentDashboard() {
               )}
               {breakdownView === "service" && tracks?.service && (
                 <ScoreBreakdown
-                  title="Service & Consulting Readiness"
+                  title="IT & Service Role Readiness"
                   score={tracks.service.score}
                   confidence={tracks.service.confidence}
                   evidenceCoverage={tracks.service.evidence_coverage}
@@ -497,7 +526,7 @@ export default function StudentDashboard() {
               )}
               {breakdownView === "product" && tracks?.product && (
                 <ScoreBreakdown
-                  title="Product Engineering Readiness"
+                  title="Product Company Readiness"
                   score={tracks.product.score}
                   confidence={tracks.product.confidence}
                   evidenceCoverage={tracks.product.evidence_coverage}
@@ -514,30 +543,52 @@ export default function StudentDashboard() {
       <div ref={oaSectionRef} className="space-y-6">
         {oa_readiness && <OAModelExplanation oaReadiness={oa_readiness} />}
 
-        <Card title="Targeted TnP Placement Action Items">
+        <Card title="Your Action Plan">
           {recommendations?.length > 0 ? (
             <div className="grid md:grid-cols-2 gap-3.5">
-              {recommendations.map((rec, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-xl bg-[#FAF6F0] border border-[#E7DFD3] flex items-start gap-3.5"
-                >
-                  <div className="w-7 h-7 rounded-lg bg-[#E7F0EA] border border-[#BBD4C3] text-[#1B4332] flex items-center justify-center text-xs font-mono tabular-nums font-bold shrink-0">
-                    {idx + 1}
+              {recommendations.map((rec, idx) => {
+                const heading =
+                  rec.title ||
+                  (rec.factor ? rec.factor.replaceAll("_", " ") : `Action Step ${idx + 1}`);
+                const body = rec.description || rec.message || rec.action || "";
+                const priority = rec.priority ? String(rec.priority).toUpperCase() : null;
+
+                return (
+                  <div
+                    key={idx}
+                    className="p-4 rounded-xl bg-[#FAF6F0] border border-[#E7DFD3] flex items-start gap-3.5"
+                  >
+                    <div className="w-7 h-7 rounded-lg bg-[#E7F0EA] border border-[#BBD4C3] text-[#1B4332] flex items-center justify-center text-xs font-mono tabular-nums font-bold shrink-0">
+                      {idx + 1}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="text-xs font-semibold text-stone-900 capitalize truncate">
+                          {heading}
+                        </h4>
+                        {priority && (
+                          <Badge
+                            variant={priority === "HIGH" ? "blocked" : "warning"}
+                            size="sm"
+                          >
+                            {priority}
+                          </Badge>
+                        )}
+                      </div>
+                      {body && (
+                        <p className="text-xs text-stone-600 mt-1.5 leading-relaxed">
+                          {body}
+                        </p>
+                      )}
+                      {rec.suggested_action && (
+                        <p className="text-[11px] font-semibold text-[#1B4332] mt-2">
+                          Next step: {rec.suggested_action}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <h4 className="text-xs font-semibold text-stone-900">{rec.title}</h4>
-                    <p className="text-xs text-stone-600 mt-1 leading-relaxed">
-                      {rec.description}
-                    </p>
-                    {rec.suggested_action && (
-                      <p className="text-[11px] font-semibold text-[#1B4332] mt-2">
-                        Recommended: {rec.suggested_action}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <EmptyState

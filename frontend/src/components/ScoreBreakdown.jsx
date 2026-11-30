@@ -45,7 +45,7 @@ export default function ScoreBreakdown({
       {cov != null && (
         <div className="mb-4 p-3 rounded-xl bg-[#FAF6F0] border border-[#E7DFD3]">
           <div className="flex items-center justify-between text-xs mb-1.5">
-            <span className="font-medium text-stone-600">Signal evidence coverage</span>
+            <span className="font-medium text-stone-600">Data connected</span>
             <span className="font-mono tabular-nums font-semibold text-stone-900">{cov}%</span>
           </div>
           <div className="w-full h-1.5 rounded-full bg-[#E7DFD3] overflow-hidden">
@@ -60,7 +60,7 @@ export default function ScoreBreakdown({
       {strong.length > 0 && (
         <div className="mb-3">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800 mb-2">
-            Strong Signals ({strong.length})
+            Strong Areas ({strong.length})
           </p>
           <div className="space-y-1.5">
             {strong.map((c) => (
@@ -86,7 +86,7 @@ export default function ScoreBreakdown({
       {missing.length > 0 && (
         <div className="mb-2">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-2">
-            Not Yet Recorded ({missing.length})
+            Not Connected Yet ({missing.length})
           </p>
           <div className="flex flex-wrap gap-1.5">
             {missing.map((c) => (
@@ -105,7 +105,7 @@ export default function ScoreBreakdown({
           onClick={() => setExpanded((v) => !v)}
           className="mt-2 px-2 text-[#1B4332]"
         >
-          {expanded ? "Hide component weights ↑" : "Show detailed component weights ↓"}
+          {expanded ? "Hide score weights ↑" : "See how each part counts ↓"}
         </Button>
       )}
 
