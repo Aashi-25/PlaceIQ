@@ -94,8 +94,7 @@ def train_and_select_oa_model(
         if total_rows < MIN_DEMO_ROWS:
             raise ValueError(
                 f"[Validity Gate Failed] Insufficient demo records for training. "
-                f"Found {total_rows} demo rows (minimum {MIN_DEMO_ROWS} required). "
-                f"Run backend/app/ml/seed_historical_recruitment.py first to populate demo records."
+                f"Found {total_rows} demo rows (minimum {MIN_DEMO_ROWS} required)."
             )
         pos_count = int(df["oa_cleared"].sum()) if "oa_cleared" in df else 0
         neg_count = total_rows - pos_count

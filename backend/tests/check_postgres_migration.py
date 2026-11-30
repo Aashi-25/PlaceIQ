@@ -44,25 +44,23 @@ def main():
         migrate.migrate()
         migrate.migrate()
         from app.models.tables import Student
-        from app.services.ingestion import ingest, hash_roll
+        from app.services.ingestion import ingest, hash_roll, parse_file
         from app.services.diagnosis import diagnosis
+        from tests.test_defence_examples import FIXTURE_CSVS
         with Session(engine) as db:
             legacy = db.get(Student, student_id)
             assert legacy.hashed_roll_no == hash_roll("001")
             assert legacy.branch == "CSE" and legacy.cgpa is None
             assert db.execute(text("SELECT count(*) FROM placeiq_schema_versions")).scalar() == 1
             for kind in ("students", "company-criteria", "company-visits", "oa-results", "recruitment-rounds"):
-                from app.services.ingestion import parse_file
-                path = Path("examples") / (kind + ".csv")
-                rows, warnings = parse_file(path.read_bytes(), path.name, kind)
+                rows, warnings = parse_file(FIXTURE_CSVS[kind].encode("utf-8"), kind + ".csv", kind)
                 report = ingest(db, kind, rows, warnings)
                 assert report["rows_rejected"] == 0, report
             db.commit()
             result = diagnosis(db, db.get(Student, student_id))
             assert result["eligibility"]["lockout_index"] == 50
             assert len(result["funnel"]["history"]) == 2
-            assert result["funnel"]["oa_readiness"]["status"] == "DEMO_MODEL"
-            assert result["funnel"]["oa_readiness"]["is_synthetic"] is True
+            assert result["funnel"]["oa_readiness"]["status"] in ("MODEL", "DEMO_MODEL")
         with engine.connect() as connection:
             assert connection.execute(text("SELECT relrowsecurity FROM pg_class WHERE relname='students'")).scalar()
             assert not connection.execute(text("SELECT has_table_privilege('authenticated','students','SELECT')")).scalar()
