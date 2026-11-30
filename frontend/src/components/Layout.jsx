@@ -5,28 +5,14 @@ import Sidebar from "./Sidebar";
 import PlacementCopilot from "./PlacementCopilot";
 
 export default function Layout() {
-  const [sidebarOpen, setSidebarOpen] = useState(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("placeiq_sidebar_open");
-      if (saved !== null) {
-        return saved === "true";
-      }
-      return window.innerWidth >= 1024;
-    }
-    return true;
-  });
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const toggleSidebar = () => {
-    setSidebarOpen((prev) => {
-      const next = !prev;
-      localStorage.setItem("placeiq_sidebar_open", String(next));
-      return next;
-    });
+    setSidebarOpen((prev) => !prev);
   };
 
   const closeSidebar = () => {
     setSidebarOpen(false);
-    localStorage.setItem("placeiq_sidebar_open", "false");
   };
 
   return (

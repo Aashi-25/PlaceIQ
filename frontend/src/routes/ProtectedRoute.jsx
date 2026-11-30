@@ -1,21 +1,16 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { AppShellSkeleton } from "../components/ui";
+
 export default function ProtectedRoute() {
   const { user, profile, loading, error, signOut } = useAuth();
   const { pathname } = useLocation();
-  if (loading)
-    return (
-      <div className="min-h-screen bg-[#FAF6F0] flex items-center justify-center">
-        <div className="text-sm font-bold text-stone-500 animate-pulse tracking-wide">
-          Loading your session...
-        </div>
-      </div>
-    );
+  if (loading) return <AppShellSkeleton />;
   if (!user) return <Navigate to="/login" replace />;
   if (error)
     return (
       <div className="min-h-screen bg-[#FAF6F0] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-stone-200 shadow-sm text-center">
+        <div className="max-w-md w-full bg-white rounded-[28px] p-8 border border-stone-200 border-b-2 border-b-stone-300 shadow-[0_10px_28px_-8px_rgba(28,25,23,0.1)] text-center">
           <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center mx-auto mb-4 text-xl">⚠️</div>
           <h2 className="text-xl font-extrabold text-stone-900 mb-2">Authentication Error</h2>
           <p className="text-stone-600 text-sm mb-6" role="alert">{error}</p>
@@ -36,14 +31,7 @@ export default function ProtectedRoute() {
         </div>
       </div>
     );
-  if (!profile)
-    return (
-      <div className="min-h-screen bg-[#FAF6F0] flex items-center justify-center">
-        <div className="text-sm font-bold text-stone-500 animate-pulse tracking-wide">
-          Loading permissions...
-        </div>
-      </div>
-    );
+  if (!profile) return <AppShellSkeleton />;
 
   const isStudentPath = pathname === "/student" || pathname.startsWith("/student/");
 

@@ -1,6 +1,21 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import api, { supabase } from "../api/axios";
+import { clearResourceCache } from "../components/Placement";
+
+const PROFILE_CACHE_KEY = "placeiq_cached_profile";
 const AuthContext = createContext(undefined);
+
+function readCachedProfile(userId) {
+  try {
+    const raw = sessionStorage.getItem(PROFILE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.userId === userId ? parsed.profile : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null),
     [session, setSession] = useState(null),
@@ -17,6 +32,12 @@ export function AuthProvider({ children }) {
       if (active) {
         setSession(next);
         setUser(next?.user ?? null);
+        if (next?.user?.id) {
+          const cached = readCachedProfile(next.user.id);
+          if (cached) setProfile(cached);
+        } else {
+          setProfile(null);
+        }
         setLoading(false);
       }
     };
@@ -34,21 +55,37 @@ export function AuthProvider({ children }) {
   }, []);
   useEffect(() => {
     let active = true;
-    setProfile(null);
     setError(null);
-    if (user)
-      api
-        .get("/api/me")
-        .then((r) => {
-          if (active) setProfile(r.data);
-        })
-        .catch((e) => {
-          if (active)
-            setError(
-              e.response?.data?.detail ||
-                "Cannot load account permissions. Please retry.",
-            );
-        });
+    if (!user) {
+      setProfile(null);
+      return;
+    }
+    const cached = readCachedProfile(user.id);
+    if (cached) {
+      setProfile(cached);
+    } else {
+      setProfile(null);
+    }
+    api
+      .get("/api/me")
+      .then((r) => {
+        try {
+          sessionStorage.setItem(
+            PROFILE_CACHE_KEY,
+            JSON.stringify({ userId: user.id, profile: r.data }),
+          );
+        } catch {
+          // ignore storage quota errors
+        }
+        if (active) setProfile(r.data);
+      })
+      .catch((e) => {
+        if (active && !cached)
+          setError(
+            e.response?.data?.detail ||
+              "Cannot load account permissions. Please retry.",
+          );
+      });
     return () => {
       active = false;
     };
@@ -57,12 +94,20 @@ export function AuthProvider({ children }) {
     if (!supabase)
       return { error: { message: "Configure Supabase to sign in." } };
     try {
+      clearResourceCache();
+      sessionStorage.removeItem(PROFILE_CACHE_KEY);
       return await supabase.auth.signInWithPassword({ email, password });
     } catch {
       return { error: { message: "Unable to reach sign-in. Check your connection and try again." } };
     }
   };
   const signOut = async () => {
+    clearResourceCache();
+    try {
+      sessionStorage.removeItem(PROFILE_CACHE_KEY);
+    } catch {
+      // ignore
+    }
     if (supabase) await supabase.auth.signOut();
     setUser(null);
     setSession(null);

@@ -15,22 +15,37 @@ export const inputClass =
 export const buttonClass =
   "inline-flex items-center justify-center gap-2 rounded-full bg-stone-900 px-6 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-emerald-700 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-sm";
 
+const RESOURCE_CACHE = new Map();
+
+export function clearResourceCache() {
+  RESOURCE_CACHE.clear();
+}
+
 export function useResource(url, revision = 0) {
-  const [state, setState] = useState({
-    data: null,
-    loading: true,
-    error: null,
-  });
+  const cached = revision === 0 ? RESOURCE_CACHE.get(url) : null;
+  const [state, setState] = useState(() =>
+    cached
+      ? { data: cached, loading: false, error: null }
+      : { data: null, loading: true, error: null },
+  );
+
   useEffect(() => {
     let active = true;
-    setState({ data: null, loading: true, error: null });
+    const hit = revision === 0 ? RESOURCE_CACHE.get(url) : null;
+    if (hit) {
+      setState({ data: hit, loading: false, error: null });
+    } else {
+      setState({ data: null, loading: true, error: null });
+    }
+
     api
       .get(url)
       .then((r) => {
+        RESOURCE_CACHE.set(url, r.data);
         if (active) setState({ data: r.data, loading: false, error: null });
       })
       .catch((e) => {
-        if (active)
+        if (active && !hit)
           setState({
             data: null,
             loading: false,
@@ -129,7 +144,7 @@ export function Metric({ label, value, detail, badge = null, className = "" }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22 }}
-      className={`rounded-[28px] bg-white p-6 border border-stone-200 shadow-sm flex flex-col justify-between h-full ${className}`}
+      className={`rounded-[28px] bg-white p-6 border border-stone-200/90 border-b-2 border-b-stone-300/80 shadow-[0_6px_20px_-6px_rgba(28,25,23,0.09),0_2px_4px_rgba(28,25,23,0.05),inset_0_1px_0_rgba(255,255,255,0.95)] flex flex-col justify-between h-full ${className}`}
     >
       <div>
         <div className="flex items-center justify-between gap-2">
