@@ -365,10 +365,25 @@ export default function StudentDashboard() {
                     ))}
                   </ul>
                 ) : strengths?.length > 0 ? (
-                  <ul className="list-disc list-inside text-xs text-stone-700 space-y-1">
-                    {strengths.slice(0, 3).map((s, idx) => (
-                      <li key={idx}>{s}</li>
-                    ))}
+                  <ul className="space-y-1.5 text-xs text-stone-800">
+                    {strengths.slice(0, 3).map((s, idx) =>
+                      typeof s === "string" ? (
+                        <li key={idx} className="font-medium">
+                          {s}
+                        </li>
+                      ) : (
+                        <li key={idx} className="flex items-center justify-between gap-2">
+                          <span className="font-medium truncate">
+                            {s.label || s.source || "Strength"}
+                          </span>
+                          {s.score != null && (
+                            <Badge variant="eligible" size="sm" className="font-mono tabular-nums">
+                              {Math.round(s.score)}/100
+                            </Badge>
+                          )}
+                        </li>
+                      ),
+                    )}
                   </ul>
                 ) : (
                   <p className="text-xs text-stone-600">Complete mock assessments to populate verified strengths.</p>
