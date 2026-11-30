@@ -8,14 +8,17 @@ import {
   useResource,
   inputClass,
 } from "../components/Placement";
+import { Badge, Button, EmptyState } from "../components/ui";
 import { TabSelector } from "../components/motion";
+
 export default function Dashboard() {
-  const [search, setSearch] = useState(""),
-    [filter, setFilter] = useState("all"),
-    [batch, setBatch] = useState("");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [batch, setBatch] = useState("");
   const { data, loading, error } = useResource(
     `/api/tpc/dashboard${batch ? `?batch=${batch}` : ""}`,
   );
+
   const students =
     data?.students.filter(
       (s) =>
@@ -27,113 +30,155 @@ export default function Dashboard() {
             ? s.eligible_companies > 0
             : s.blocked_companies > 0)),
     ) || [];
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <PageTitle
         title="Placement Command Center"
-        subtitle="Understand policy restrictions, track recruitment stages and focus student support."
+        eyebrow="TPC Cohort Intelligence"
+        subtitle="Understand policy restrictions, track recruitment stages, and focus targeted student support."
+        action={
+          <div className="w-44">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">
+              Batch Filter
+            </label>
+            <input
+              aria-label="Batch filter"
+              type="number"
+              min="1900"
+              max="2200"
+              value={batch}
+              onChange={(e) => setBatch(e.target.value)}
+              placeholder="All batches"
+              className={`${inputClass} font-mono tabular-nums py-2`}
+            />
+          </div>
+        }
       />
-      <label className="block max-w-xs text-sm">
-        Batch filter
-        <input
-          aria-label="Batch filter"
-          type="number"
-          min="1900"
-          max="2200"
-          value={batch}
-          onChange={(e) => setBatch(e.target.value)}
-          placeholder="All batches"
-          className={`${inputClass} mt-2`}
-        />
-      </label>
+
       <State loading={loading} error={error} />
+
       {data && (
         <>
-          <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-5">
+          <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <Metric label="Total students" value={data.total_students} />
             <Metric
               label="Campus eligible"
               value={data.eligible_students}
               detail="Eligible for at least one company-role opportunity"
+              badge={<Badge variant="eligible" size="sm">Cleared &ge;1</Badge>}
             />
             <Metric
               label="Eligibility restricted"
               value={data.eligibility_locked}
-              detail="Blocked from at least one opportunity; may still be eligible elsewhere"
+              detail="Blocked from at least one opportunity; may qualify elsewhere"
+              badge={<Badge variant="warning" size="sm">Partial Lock</Badge>}
             />
             <Metric
               label="Needs verification"
               value={data.unknown_students}
-              detail="Missing data or additional criteria"
+              detail="Missing academic fields or manual criteria check"
+              badge={<Badge variant="neutral" size="sm">Pending</Badge>}
             />
           </div>
+
           <div className="grid lg:grid-cols-2 gap-6">
-            <Card title="Recorded recruitment funnel">
-              <p className="text-sm text-stone-500 mb-5">{data.funnel_note}</p>
+            <Card title="Recorded recruitment funnel" subtitle={data.funnel_note}>
               {!data.funnel.length ? (
-                <p>No historical rounds imported yet.</p>
+                <EmptyState
+                  title="No historical rounds imported yet"
+                  description="Upload OA and recruitment-round CSV sheets to populate cohort conversion rates."
+                />
               ) : (
-                data.funnel.map((stage) => (
-                  <div
-                    key={`${stage.round_order}-${stage.round_name}`}
-                    className="py-4 border-b border-stone-100"
-                  >
-                    <div className="flex justify-between font-bold">
-                      <span>{stage.round_name}</span>
-                      <span>
-                        {stage.cleared} cleared / {stage.appeared} appeared
-                      </span>
-                    </div>
-                    <div className="h-2 bg-stone-100 rounded-full mt-3">
+                <div className="divide-y divide-[#EFE7DA]">
+                  {data.funnel.map((stage) => {
+                    const pct = stage.appeared
+                      ? Math.round((stage.cleared / stage.appeared) * 100)
+                      : 0;
+                    return (
                       <div
-                        className="h-2 bg-emerald-500 rounded-full"
-                        style={{
-                          width: `${stage.appeared ? (stage.cleared / stage.appeared) * 100 : 0}%`,
-                        }}
-                      />
-                    </div>
-                    <p className="text-xs text-stone-500 mt-2">
-                      {stage.not_cleared} not cleared / {stage.absent} absent
-                    </p>
-                  </div>
-                ))
+                        key={`${stage.round_order}-${stage.round_name}`}
+                        className="py-3.5 first:pt-0 last:pb-0"
+                      >
+                        <div className="flex items-center justify-between gap-3 text-sm">
+                          <span className="font-semibold text-stone-900">
+                            {stage.round_name}
+                          </span>
+                          <span className="font-mono tabular-nums text-xs font-semibold text-[#1B4332]">
+                            {stage.cleared} cleared / {stage.appeared} appeared ({pct}%)
+                          </span>
+                        </div>
+                        <div className="h-2 bg-[#EFE7DA] rounded-full mt-2 overflow-hidden">
+                          <div
+                            className="h-full bg-[#1B4332] rounded-full transition-all duration-500"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <p className="text-[11px] font-mono tabular-nums text-stone-500 mt-1.5">
+                          {stage.not_cleared} not cleared · {stage.absent} absent
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </Card>
-            <Card title="Batch eligibility bottlenecks">
+
+            <Card
+              title="Batch eligibility bottlenecks"
+              subtitle="Student-opportunity lockouts grouped by restricting policy rule."
+            >
               {Object.entries(data.bottlenecks).length ? (
-                Object.entries(data.bottlenecks)
-                  .sort((a, b) => b[1] - a[1])
-                  .map(([factor, count]) => (
-                    <div
-                      key={factor}
-                      className="flex justify-between py-4 border-b border-stone-100"
-                    >
-                      <span>{factor.replaceAll("_", " ")}</span>
-                      <strong>{count}</strong>
-                    </div>
-                  ))
+                <div className="divide-y divide-[#EFE7DA]">
+                  {Object.entries(data.bottlenecks)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([factor, count]) => (
+                      <div
+                        key={factor}
+                        className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0 text-sm"
+                      >
+                        <span className="capitalize font-medium text-stone-800">
+                          {factor.replaceAll("_", " ")}
+                        </span>
+                        <Badge
+                          variant="warning"
+                          size="md"
+                          className="font-mono tabular-nums"
+                        >
+                          {count} locks
+                        </Badge>
+                      </div>
+                    ))}
+                </div>
               ) : (
-                <p>No recorded policy blocks.</p>
+                <EmptyState
+                  title="No recorded policy blocks"
+                  description="All evaluated students currently clear active company cutoffs."
+                />
               )}
-              <p className="text-xs text-stone-500 mt-4">
-                Counts are student-opportunity restrictions. One opportunity can
-                have multiple causes.
-              </p>
             </Card>
           </div>
-          <Card title="OA, technical and track readiness">
-            <p className="text-stone-500">
-              {data.readiness.message} Service/product scores and stage
-              bottleneck predictions will appear when supported by validated
-              models.
+
+          <Card variant="tinted" title="OA, technical and track readiness">
+            <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+              {data.readiness.message} Service/product track scores and stage bottleneck diagnostics
+              are visible on individual candidate profiles when supported by verified evidence.
             </p>
           </Card>
-          <Card title="Student placement directory">
-            <div className="flex flex-wrap gap-4 mb-6">
+
+          <Card
+            title="Student placement directory"
+            action={
+              <Badge variant="neutral" size="sm" className="font-mono tabular-nums">
+                {students.length} students
+              </Badge>
+            }
+          >
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
               <input
                 aria-label="Search students"
                 className={`${inputClass} sm:max-w-xs`}
-                placeholder="Search name, branch or batch"
+                placeholder="Search name, branch or batch..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -146,61 +191,80 @@ export default function Dashboard() {
                 activeTab={filter}
                 onChange={setFilter}
                 layoutId="placementFilter"
+                activeColor="bg-[#1B4332] text-[#FAF6F0]"
               />
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm text-left">
-                <thead>
-                  <tr className="text-xs uppercase text-stone-500 border-b">
-                    {[
-                      "Student",
-                      "Branch / batch",
-                      "Eligible",
-                      "Blocked",
-                      "Lockout",
-                      "",
-                    ].map((h, i) => (
-                      <th className="p-3" key={i}>
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {students.map((s) => (
-                    <tr
-                      key={s.id}
-                      className="border-b border-stone-100 hover:bg-stone-50"
-                    >
-                      <td className="p-3 font-bold">{s.name}</td>
-                      <td className="p-3">
-                        {s.branch || "Unknown"} / {s.batch || "Unknown"}
-                      </td>
-                      <td className="p-3">{s.eligible_companies}</td>
-                      <td className="p-3">{s.blocked_companies}</td>
-                      <td className="p-3">
-                        {s.lockout_index == null
-                          ? "No criteria"
-                          : `${s.lockout_index}%${s.is_complete ? "" : " (partial)"}`}
-                      </td>
-                      <td className="p-3">
-                        <Link
-                          className="font-bold text-emerald-700"
-                          to={`/students/${s.id}`}
-                        >
-                          Diagnosis
-                        </Link>
-                      </td>
+
+            {students.length ? (
+              <div className="overflow-x-auto max-h-[540px] rounded-xl border border-[#E7DFD3]">
+                <table className="w-full text-sm text-left border-collapse">
+                  <thead className="sticky top-0 z-10 bg-[#F3ECE1] border-b border-[#E3D8C8]">
+                    <tr className="text-[11px] uppercase tracking-wider font-semibold text-stone-600">
+                      <th className="py-3 px-4">Student</th>
+                      <th className="py-3 px-4">Branch / Batch</th>
+                      <th className="py-3 px-4">Eligible</th>
+                      <th className="py-3 px-4">Blocked</th>
+                      <th className="py-3 px-4">Lockout</th>
+                      <th className="py-3 px-4 text-right">Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!students.length && (
-                <p className="py-8 text-center text-stone-500">
-                  No students match. Import student master data to begin.
-                </p>
-              )}
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFE7DA] bg-[#FFFDF9]">
+                    {students.map((s) => (
+                      <tr
+                        key={s.id}
+                        className="hover:bg-[#FAF6F0]/85 transition-colors"
+                      >
+                        <td className="py-3.5 px-4 font-semibold text-stone-900">
+                          {s.name}
+                        </td>
+                        <td className="py-3.5 px-4 text-xs text-stone-600 font-mono tabular-nums">
+                          {s.branch || "Unknown"} · {s.batch || "—"}
+                        </td>
+                        <td className="py-3.5 px-4 font-mono tabular-nums font-semibold text-[#1B4332]">
+                          {s.eligible_companies}
+                        </td>
+                        <td className="py-3.5 px-4 font-mono tabular-nums font-semibold text-rose-700">
+                          {s.blocked_companies}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          {s.lockout_index == null ? (
+                            <Badge variant="neutral" size="sm">
+                              No criteria
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant={
+                                s.lockout_index <= 25
+                                  ? "eligible"
+                                  : s.lockout_index <= 60
+                                    ? "warning"
+                                    : "blocked"
+                              }
+                              size="sm"
+                              className="font-mono tabular-nums"
+                            >
+                              {s.lockout_index}%{s.is_complete ? "" : " partial"}
+                            </Badge>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <Link to={`/students/${s.id}`}>
+                            <Button variant="ghost" size="sm" className="text-[#1B4332]">
+                              Diagnosis →
+                            </Button>
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <EmptyState
+                title="No students match."
+                description="Import student master data or clear your search/status filter."
+              />
+            )}
           </Card>
         </>
       )}

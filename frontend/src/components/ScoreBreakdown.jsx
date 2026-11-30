@@ -1,91 +1,149 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Card } from "./Placement";
+import { Badge, Button, Card } from "./ui";
 
-/**
- * ScoreBreakdown — expandable component score breakdown for readiness indicators.
- */
-export default function ScoreBreakdown({ title, score, confidence, components, label, evidenceCoverage, evidence_coverage }) {
+export default function ScoreBreakdown({
+  title,
+  score,
+  confidence,
+  components,
+  label,
+  evidenceCoverage,
+  evidence_coverage,
+}) {
   const [expanded, setExpanded] = useState(false);
   const cov = evidenceCoverage ?? evidence_coverage;
 
-  const strong = (components || []).filter(c => c.score != null && c.score >= 60);
-  const needs = (components || []).filter(c => c.score != null && c.score < 60);
-  const missing = (components || []).filter(c => c.score == null);
+  const strong = (components || []).filter((c) => c.score != null && c.score >= 60);
+  const needs = (components || []).filter((c) => c.score != null && c.score < 60);
+  const missing = (components || []).filter((c) => c.score == null);
 
   return (
     <Card>
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h3 className="text-lg font-extrabold tracking-tight">{title}</h3>
+          <h3 className="text-base sm:text-lg font-semibold tracking-tight text-stone-900">
+            {title}
+          </h3>
           {label && (
-            <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-stone-100 text-[9px] font-bold uppercase tracking-wider text-stone-500">
-              {label}
-            </span>
+            <p className="text-xs text-stone-500 mt-0.5">{label}</p>
           )}
         </div>
-        {score != null && (
-          <div className="text-right">
-            <span className="text-3xl font-extrabold font-mono text-emerald-600">{Math.round(score)}</span>
-            <span className="text-stone-400 text-sm font-bold ml-1">/ 100</span>
-            {confidence && (
-              <p className="text-[9px] uppercase tracking-wider font-bold text-stone-400">
-                {confidence} confidence
-              </p>
-            )}
-            {cov != null && (
-              <p className="text-[9px] uppercase tracking-wider font-bold text-emerald-700">
-                {Math.round(cov)}% evidence coverage
-              </p>
-            )}
-          </div>
-        )}
+        <div className="flex items-center gap-2.5">
+          {score != null && (
+            <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-[#1B4332]">
+              {Math.round(score)}
+              <span className="text-xs font-normal text-stone-400">/100</span>
+            </span>
+          )}
+          <Badge variant={confidence === "HIGH" ? "verified" : "neutral"} size="sm">
+            {confidence || "EVALUATED"}
+          </Badge>
+        </div>
       </div>
 
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="text-xs font-bold text-emerald-700 hover:text-emerald-900 mb-4 transition-colors"
-      >
-        {expanded ? "Hide details ↑" : "Show component breakdown ↓"}
-      </button>
+      {cov != null && (
+        <div className="mb-4 p-3 rounded-xl bg-[#FAF6F0] border border-[#E7DFD3]">
+          <div className="flex items-center justify-between text-xs mb-1.5">
+            <span className="font-medium text-stone-600">Signal evidence coverage</span>
+            <span className="font-mono tabular-nums font-semibold text-stone-900">{cov}%</span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-[#E7DFD3] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#1B4332] transition-all duration-500"
+              style={{ width: `${Math.min(100, cov)}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {strong.length > 0 && (
+        <div className="mb-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800 mb-2">
+            Strong Signals ({strong.length})
+          </p>
+          <div className="space-y-1.5">
+            {strong.map((c) => (
+              <ComponentRow key={c.name} item={c} variant="strong" />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {needs.length > 0 && (
+        <div className="mb-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-2">
+            Needs Work ({needs.length})
+          </p>
+          <div className="space-y-1.5">
+            {needs.map((c) => (
+              <ComponentRow key={c.name} item={c} variant="needs" />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {missing.length > 0 && (
+        <div className="mb-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-2">
+            Not Yet Recorded ({missing.length})
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {missing.map((c) => (
+              <Badge key={c.name} variant="neutral" size="sm">
+                {c.name}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(components || []).length > 0 && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setExpanded((v) => !v)}
+          className="mt-2 px-2 text-[#1B4332]"
+        >
+          {expanded ? "Hide component weights ↑" : "Show detailed component weights ↓"}
+        </Button>
+      )}
 
       <AnimatePresence>
         {expanded && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden"
           >
-            {strong.length > 0 && (
-              <div className="mb-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-2">Strong signals</p>
-                {strong.map(c => (
-                  <ComponentBar key={c.name} name={c.name} score={c.score} source={c.source} color="emerald" />
-                ))}
-              </div>
-            )}
-
-            {needs.length > 0 && (
-              <div className="mb-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-amber-700 mb-2">Needs improvement</p>
-                {needs.map(c => (
-                  <ComponentBar key={c.name} name={c.name} score={c.score} source={c.source} color="amber" />
-                ))}
-              </div>
-            )}
-
-            {missing.length > 0 && (
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2">Not assessed</p>
-                {missing.map(c => (
-                  <div key={c.name} className="flex justify-between py-2 border-b border-stone-100">
-                    <span className="text-sm">{c.name}</span>
-                    <span className="text-xs text-stone-400 font-bold">No data</span>
+            <div className="mt-3 pt-3 border-t border-[#EFE7DA] space-y-2">
+              {(components || []).map((c) => (
+                <div
+                  key={c.name}
+                  className="flex items-center justify-between text-xs p-2.5 rounded-xl bg-[#FAF6F0] border border-[#E7DFD3]"
+                >
+                  <div className="min-w-0 pr-3">
+                    <span className="font-semibold text-stone-800 block">{c.name}</span>
+                    {c.detail && (
+                      <span className="text-[11px] text-stone-500 block mt-0.5">
+                        {c.detail}
+                      </span>
+                    )}
                   </div>
-                ))}
-              </div>
-            )}
+                  <div className="text-right shrink-0 font-mono tabular-nums">
+                    <span className="font-semibold text-stone-900 block">
+                      {c.score != null ? `${Math.round(c.score)}/100` : "Unassessed"}
+                    </span>
+                    {c.weight != null && (
+                      <span className="text-[10px] text-stone-400">
+                        wt {Math.round(c.weight * 100)}%
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -93,32 +151,23 @@ export default function ScoreBreakdown({ title, score, confidence, components, l
   );
 }
 
-const BAR_STYLES = {
-  emerald: { text: "text-emerald-600", bar: "bg-emerald-500" },
-  amber: { text: "text-amber-600", bar: "bg-amber-500" },
-  rose: { text: "text-rose-600", bar: "bg-rose-500" },
-  stone: { text: "text-stone-600", bar: "bg-stone-500" },
-};
-
-function ComponentBar({ name, score, source, color = "emerald" }) {
-  const styles = BAR_STYLES[color] || BAR_STYLES.stone;
+function ComponentRow({ item, variant }) {
+  const barCls = variant === "strong" ? "bg-emerald-600" : "bg-amber-500";
+  const textCls = variant === "strong" ? "text-emerald-800" : "text-amber-800";
   return (
-    <div className="py-2 border-b border-stone-100">
-      <div className="flex justify-between items-center">
-        <span className="text-sm font-bold">{name}</span>
-        <span className={`text-sm font-bold font-mono ${styles.text}`}>
-          {Math.round(score)}
+    <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-[#FAF6F0] border border-[#EFE7DA] text-xs">
+      <span className="font-medium text-stone-800 truncate">{item.name}</span>
+      <div className="flex items-center gap-2.5 shrink-0">
+        <div className="w-20 h-1.5 rounded-full bg-[#E7DFD3] overflow-hidden">
+          <div
+            className={`h-full rounded-full ${barCls}`}
+            style={{ width: `${Math.min(100, Math.max(0, item.score || 0))}%` }}
+          />
+        </div>
+        <span className={`font-mono tabular-nums font-semibold w-9 text-right ${textCls}`}>
+          {Math.round(item.score)}
         </span>
       </div>
-      <div className="h-1.5 bg-stone-100 rounded-full mt-1.5">
-        <div
-          className={`h-1.5 ${styles.bar} rounded-full transition-all duration-500`}
-          style={{ width: `${Math.min(100, score)}%` }}
-        />
-      </div>
-      {source && (
-        <p className="text-[10px] text-stone-400 mt-0.5">Source: {source.replaceAll("_", " ")}</p>
-      )}
     </div>
   );
 }
