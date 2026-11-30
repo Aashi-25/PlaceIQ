@@ -1,0 +1,9 @@
+company_name,role_name,company_track,min_cgpa,min_10th,min_12th,max_active_backlogs,branches,batches,additional_criteria
+Gemini Solutions,Software Engineer,PRODUCT,7.0,70.0,70.0,0,"CSE,IT,ECE",2027,{}
+Delta X,Software Engineer,PRODUCT,6.5,65.0,65.0,0,"CSE,IT,ECE,EEE",2027,{}
+Info Edge,Software Engineer,PRODUCT,7.5,70.0,70.0,0,"CSE,IT",2027,{}
+Cvent,Software Engineer,PRODUCT,7.0,65.0,65.0,0,"CSE,IT",2027,{}
+RTDS,Associate Software Engineer,SERVICE,6.0,60.0,60.0,1,"CSE,IT,ECE,EEE",2027,{}
+Optimus,Software Engineer,PRODUCT,6.5,60.0,60.0,0,"CSE,IT,ECE",2027,{}
+CG Infinity,Associate Consultant,SERVICE,6.5,60.0,60.0,1,"CSE,IT,ECE",2027,{}
+Sopra,Engineer,SERVICE,6.5,60.0,60.0,0,"CSE,IT,ECE",2027,{}

@@ -1,0 +1,933 @@
+{
+  "gemini_solutions_selections": [
+    "bhumigupta830@gmail.com",
+    "sumukhitripathi12@gmail.com",
+    "aashi25goel@gmail.com",
+    "dchglucknow@gmail.com",
+    "kaushik8yash2003@gmail.com",
+    "jainsarthak1811@gmail.com",
+    "vanshbabbar2507@gmail.com"
+  ],
+  "technical_interview_questions": [
+    {
+      "branch": "CSE",
+      "questions": "1)what is final keyword2)what is syatic variable3)reorder a string"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1. Introduction , 2. Java Language based questions (difference between hashmap and HashTable, inheritance,  interfaces abstract class difference, multiple catch condition in try-catch exception handling , final-finally and finalize keyword, static methods,etc.) 3. DSA - count characters frequency in a string and how to reverse a string like to convert \"Hello World\" to \"olleH dlroW\""
+    },
+    {
+      "branch": "CSE",
+      "questions": "Basic question from sql, aggregate functions  Basic OOPs concepts - polymorphism inheritance   Coding question - create and insert elementabin Linked List Basic questions about different data structures and also to print diamond pattern"
+    },
+    {
+      "branch": "CSE",
+      "questions": "An egg based puzzle , check string is anagrams , JavaScript toggle button creation"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Was asked to write sql queries of intermediate level , easy dsa questions , dive into the basics of Java and oops , dbms and a Little operating system basics were also asked"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Difference between Programming language and scripting language, explain concept of oops, explanation of projects in resume, what is the role based on"
+    },
+    {
+      "branch": "CSE",
+      "questions": "sql me like % _  ki query 2.duplicate rows btao 3.types of constructor and uspe hi qus puche , try catch [03  throw and throws ka difference ,types of selectors in css , == and .equals me diff , ek behaviorial ki ham dono blind h toh explain red color ,super in java"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1)Use of oops. 2) Why would you switch to oops if you are already using c. 3)what are constructors. Explain types of constructors and everything you know about them. 4) explain classes and interfaces. 5) Write a program to print the sum of first n prime numbers. 6) explain joins in sql. 7) write an inner join query. 8)if individuals A,B,C take 20,30,60 days to complete a work individually. They begin together. A leaves after 5 days and B leaves 5 days after A. How many days will C take to complete remaining work"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Q1. Given a table employee, write a sql to display employee id with the avg salary whose department is Chemistry. Q2 Pure virtual function vs virtual function difference Q3. What is operator overloading and write its code with explanation. Q4 What is encapsulation and how we achieve it Q5. There are 2 eggs, a 100th floor building, you have to find the maximum floor from which you will drop the egg that it will not be broken and you have to keep your trials of drops minimum Q6. Given a string reverse it alternativly with code and later explain.(time given 4min)"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Basic question from sql, aggregate functions  Basic OOPs concepts - polymorphism inheritance   Coding question - create and insert elementabin Linked List Basic questions about different data structures and also to print diamond pattern"
+    },
+    {
+      "branch": "CSE",
+      "questions": "check two strings are anagram or not , oops concept , method overloading and overriding , famous egg puzzle , in minimum number of drop we need to find the height of building we drop the egg if you stand on 100 floorth of a building"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1. Introduction , 2. Java Language based questions (difference between hashmap and HashTable, inheritance,  interfaces abstract class difference, multiple catch condition in try-catch exception handling , final-finally and finalize keyword, static methods,etc.) 3. DSA - count characters frequency in a string and how to reverse a string like to convert \"Hello World\" to \"olleH dlroW\""
+    },
+    {
+      "branch": "CSE",
+      "questions": "1. A basic coding ques about hashmaps 2. Sorting algorithm names 3. Searching algo names 4. Basic string question 4. Prime numbers knowledge"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Technical questions related to my projects and resume. Dsa questions. My views on ai."
+    },
+    {
+      "branch": "CSE",
+      "questions": "I was asked sql queries about intermediate level ones, concepts of oops , java , dbms , os and javascript and a pattern writing question"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Some technical questions about oops,DBMS,CN,CSS ,SQL and DSA and a Puzzle"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Pattern in java,sql easy level,java all concepts"
+    }
+  ],
+  "management_and_puzzle_questions": [
+    {
+      "branch": "CSE",
+      "questions": "Introduction,  Puzzle how to divide 8 litre of water into 4 litre of water using 3 jugs 8 l (filled) and 5 l (empty) and 3l (empty), why you want to join as a SDET and not SDE, How will you solve conflict in your team , explain about your projects , what problems does your projects solve , etc."
+    },
+    {
+      "branch": "CSE",
+      "questions": "Interactive session and interview puzzles"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Behavioral questions like why should we  hire you , tell us about ur strengths weakness, and puzzle problems like rope burning and time measure puzzle and the bridge crossing puzzle"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Write a sql query to find the total number of orders for a customer.  if a tank can fill in 10 mins and it can empty in 15 mins, in how much time will the tank be filled. there are 4 tyres in a car with an extra tyre, if each tyre has a life of 20,000 kms, what is the maximum distance the car can go."
+    },
+    {
+      "branch": "CSE",
+      "questions": "sql query to find customers who have purchased more than once within 30 days\n2. puzzle given 4 min hourglass and 7 min hourglass , calculate 9 min using them\n3. 9 coins 1 faulty which is heavier, can use balance two times to find faulty coin"
+    },
+    {
+      "branch": "CSE",
+      "questions": "puzzles: 3 department donate 100 rs for event , an organizer only spends 250 and give 10 back to each department , and keep 20 with himself so where is remaining 10 rs gone"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Introduction,  Puzzle how to divide 8 litre of water into 4 litre of water using 3 jugs 8 l (filled) and 5 l (empty) and 3l (empty), why you want to join as a SDET and not SDE, How will you solve conflict in your team , explain about your projects , what problems does your projects solve , etc."
+    },
+    {
+      "branch": "CSE",
+      "questions": "Several tricky puzzles. Like if you have two hourglasses of 4mins and 7 mins how to measure 9 mins.\n\nAbout my projects. \n\nSQL queries."
+    },
+    {
+      "branch": "CSE",
+      "questions": "Puzzles were asked like the rope burning and time measuring puzzle and a bridge crossing puzzle with 1 flashlight and there were also behavioural questions"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Mainly about resume and puzzles"
+    }
+  ],
+  "hr_questions": [
+    {
+      "branch": "CSE",
+      "questions": "About yourself , weakness and strength, want to do higher studies etc"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Was asked about an overview of the projects mentioned in the resume and then I was asked about strengths and weakness and why I am good for this role"
+    },
+    {
+      "branch": "CSE",
+      "questions": "excel questions countif, xlookup, concat , explain project"
+    },
+    {
+      "branch": "CSE",
+      "questions": "your strength weakness and the project on which you worked and tech you have used"
+    },
+    {
+      "branch": "CSE",
+      "questions": "General HR questions, Introduction,  what projects have you done ?, what did you learn from from, you biggest achievement,  your strenghts/weaknesses"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Strengths and weaknesses. About my projects. What did I learn from the projects and what was the motive behind them."
+    },
+    {
+      "branch": "CSE",
+      "questions": "Hr round was resume based , was asked to explain my resume projects and then there were team work related questions"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Na"
+    }
+  ],
+  "online_test_questions": [
+    {
+      "branch": "IT",
+      "questions": "Aptitude -> Total number of squares in a 8*8 grid\nJava -> String based questions and output based questions",
+      "difficulty": "6",
+      "resources": "Leetcode"
+    },
+    {
+      "branch": "IT",
+      "questions": "What is java compiler? \nDifference between drop and truncate",
+      "difficulty": "5",
+      "resources": "Self, Youtube"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Starting from middle of the week what is the day after 75 day",
+      "difficulty": "3",
+      "resources": "Basis knowledge of core concepts of java sql from anywhere college books, gfg or leetcode"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Basic aptitude ques on train problems , time and work and other java mcqs on errors",
+      "difficulty": "5",
+      "resources": "Gfg and youtube"
+    },
+    {
+      "branch": "CSE",
+      "questions": "String str = \"home\";\nString str1= new String(\"home\");\nSystem.out.println(str==str1);\nGive output",
+      "difficulty": "2",
+      "resources": "YouTube self notes"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Some based on percentage \nSome of basic area and perimeter",
+      "difficulty": "7",
+      "resources": "YouTube"
+    },
+    {
+      "branch": "IT",
+      "questions": "basic java questions on string, oops based. basic apti questions",
+      "difficulty": "3",
+      "resources": "gfg"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1.Java synchronized based output guess \n2.Normal error guessing question in java\n3.basic java question \n4.aptitude easy questions from all general topics\n5. Sql based easy questions like syntax based , query selecting",
+      "difficulty": "6",
+      "resources": "Youtube"
+    },
+    {
+      "branch": "IT",
+      "questions": "There were some questions on area of square and its perimeter. In one question, length and perimeter of reactangle was given, we were asked to find out its breadth",
+      "difficulty": "2",
+      "resources": "YouTube, geeksforgeeks"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1. speed, distance, time\n2. family relation\n3. profit loss\n4. series\n5. calendar\n6. basic java syntax\n7. output of Java code\n8. SQL queries",
+      "difficulty": "2",
+      "resources": ""
+    },
+    {
+      "branch": "CSE",
+      "questions": "1.)Sql join queries\n2.)Sql group by queries.\n3 )Basic apitude questions.\n4.)Java string builder and its methods.\n5 )Java loop questions",
+      "difficulty": "3",
+      "resources": "Basic Aptitude in Youtube"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Simple java programming question like what is the output of the given code, there are lots of question from string part like stringbuilder etc. Simple SQL queries like find the salary of employees in a given table , what is JOIN and basics of sql. Moderate Aptitude questions from topics like Blood relation, Percentage, Time and Work, etc.",
+      "difficulty": "7",
+      "resources": ""
+    },
+    {
+      "branch": "CSE",
+      "questions": "Train, core sql and java , age Question and rectangle",
+      "difficulty": "5",
+      "resources": "Leetcide and aptitude training"
+    },
+    {
+      "branch": "IT",
+      "questions": "Output prediction in java, sql queries, profit loss problems",
+      "difficulty": "5",
+      "resources": "GFG"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1.Java synchronized based output guess \n2.Normal error guessing question in java\n3.basic java question \n4.aptitude easy questions from all general topics\n5. Sql based easy questions like syntax based , query selecting",
+      "difficulty": "6",
+      "resources": "Gfg, YouTube, Striver"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1.Java synchronized based output guess \n2.Normal error guessing question in java\n3.basic java question \n4.aptitude easy questions from all general topics\n5. Sql based easy questions like syntax based , query selecting",
+      "difficulty": "6",
+      "resources": "Youtube, leetcode, striver, gfg, chatgpt"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1)questions based on threads\n2)1,3,9,36,180,_______\n3)question based on Truncate/DROP\n4)questions on work done\n5)length of the train running at 36KM/h",
+      "difficulty": "1",
+      "resources": "Interviewbits"
+    },
+    {
+      "branch": "IT",
+      "questions": "- Keyword used in SQL to do operation on all rows.\n- selecting right SQL statements out of 4.\n- Core java related questions, where objects are stored in jvm etc.",
+      "difficulty": "7",
+      "resources": "gfg and programiz"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1. There are many of the question on string like comparing the string \n\n2. Some questions on the joins and some basic sql queries",
+      "difficulty": "7",
+      "resources": ""
+    },
+    {
+      "branch": "CSE",
+      "questions": "1) Sequence series question 2) Work and time 3) Speed and distances 4) Java threads",
+      "difficulty": "3",
+      "resources": "geeksforgeeks.com"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Question about java syntax, increment decrement question,string and string builder questions output mcq\n\nIn sql queries of joins,having clause,groupby and queries on table data\n\nIn aptitude mostly question are from profit and loss, percentage,work and time ,blood relation and all",
+      "difficulty": "6",
+      "resources": "YouTube and gfg"
+    },
+    {
+      "branch": "AIDS",
+      "questions": "Basic SQL queries - HAVING clause , JOINS \nAptitude - quantitative portion was more than verbal reasoning , calculation of age , percentage related question",
+      "difficulty": "9",
+      "resources": "youtube for aptitude , \nSQL - gfg"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Ques were basic aptitude formula based and sql queries were also easy and java majorly was around string and thread",
+      "difficulty": "3",
+      "resources": "Carrer ride for aptitude and gfg for java basics"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1) Aptitude Q were basic such as logical reasoning , clock problem , simple maths question\n2) SQL question contains error in statements and we have to predict the error.\nChoose the right clause / Keywords\n3) java Questions were based on Threads , syntax , OOPS , Strings",
+      "difficulty": "6",
+      "resources": "indiabix , gfg"
+    },
+    {
+      "branch": "IT",
+      "questions": "1. Person a buys a product for 1527 and sells after he gets profit of 25% at what price was this solde\n2. Difference between drop, delete, truncate\n3.what query will result in select employees working in two departments",
+      "difficulty": "4",
+      "resources": "College syllabus"
+    },
+    {
+      "branch": "CSE",
+      "questions": "In sql \n1) selection query questions\n2) joins question \n3) error checking question \nIn java \n1) code output check \n2) error checking question \nIn aptitude \nBasic aptitude question specially parent child relation , rectangle length breadth find using parameter and area , age related questions",
+      "difficulty": "3",
+      "resources": "YouTube , geeksforgeeks"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Many percentage based questions \nWork and time questions \nBasic sql questions\nJava basic questions",
+      "difficulty": "4",
+      "resources": "Geeks for geeks"
+    },
+    {
+      "branch": "IT",
+      "questions": "SQL queries,drop,truncate,Qs in java like output Qs,where are the objects stored in java,null pointer exception,in aptitude the Qs were Find the work done by B, calendar and clock Qs,if the product of 3 consecutives is 120 find their sum.",
+      "difficulty": "8",
+      "resources": "Gfg"
+    },
+    {
+      "branch": "IT",
+      "questions": "1)Aptitude: Time and distance, Ages, Calendar, Percentage, Clock\n2) Java Basics\n3) Sql basics",
+      "difficulty": "5",
+      "resources": "Youtube."
+    },
+    {
+      "branch": "IT",
+      "questions": "speed time, age, algebra, odd one out",
+      "difficulty": "7",
+      "resources": "https://www.geeksforgeeks.org/"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1)There were MCQ questions of Java language where code was given and we were supposed to choose the correct output\n2) There were MCQ questions of sql where various sql command lines and tables were given and there functioning and correct sql lines was asked in options \n3) In the Aptitude section easy to medium level aptitude questions were asked",
+      "difficulty": "5",
+      "resources": "YouTube, GFG etc"
+    },
+    {
+      "branch": "AIDS",
+      "questions": "Give area of square find perimeter \nBasic SQL command questions \nJava output questions",
+      "difficulty": "7",
+      "resources": "Gfg for Java \nYoutube for SQL \nCommon sense for apt"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Output based java mcq\nSql commands like SELECT,Delete\nDifference between drop and truncate\nQuestion on Profit and loss \nQuestion on ratio and proportion",
+      "difficulty": "7",
+      "resources": "Youtube"
+    },
+    {
+      "branch": "IT",
+      "questions": "Types of joins\nInfinite loop java questions \nProfit and loss question",
+      "difficulty": "6",
+      "resources": "Gfg"
+    },
+    {
+      "branch": "IT",
+      "questions": "Aptitude: \nBlood relation ques\nNumerical sequence ques\nPercentage ques \nClock based\n\nJava : \nOops based\nFinding output \nMethod Overloading ques\n\nSql: \nSelect queries \nInner join \nOuterjoin",
+      "difficulty": "5",
+      "resources": "YouTube videos"
+    },
+    {
+      "branch": "IT",
+      "questions": "Age,profit ,area, java basic input output questions,sql basic questions",
+      "difficulty": "7",
+      "resources": "Indiabix.com gfg.com"
+    },
+    {
+      "branch": "IT",
+      "questions": "Quantitative aptitude consists of questions like profit/loss based  calculation, Number system questions such finding the next element in the given series of elements,area -parameter based questions.",
+      "difficulty": "6",
+      "resources": ""
+    },
+    {
+      "branch": "AIDS",
+      "questions": "Basic Aptitude, Super basic Java Syntax, Easy Sql Queries",
+      "difficulty": "1",
+      "resources": "Gfg, YouTube"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1. Oops in java\n2. Speed/distance time question \n3.work and time\n2. Inheritance",
+      "difficulty": "2",
+      "resources": "YouTube"
+    },
+    {
+      "branch": "IT",
+      "questions": "Aptitude-time,blood relation, percentage,logical reasoning,speed and distance.\nJava- Strings, string builder,insert method in string,loop,thread.\nSql-select query,what is truncate in sql ,from query.",
+      "difficulty": "7",
+      "resources": "From YouTube, and from aptitude provide by zenith."
+    },
+    {
+      "branch": "IT",
+      "questions": "1. What percent of A is B\n2. If age of father is this what will be the age of son\n3. Two people complete a work in this how much 1 person alone do it\n4. If a sales person earn this much profit what i the cost price\n5. Complete the series",
+      "difficulty": "6",
+      "resources": "Youtube"
+    },
+    {
+      "branch": "IT",
+      "questions": "Java output based questions, sql query based questions",
+      "difficulty": "5",
+      "resources": "YouTube for Aptitude"
+    },
+    {
+      "branch": "IT",
+      "questions": "Profit loss questions\nFather and son age \nQuery based questions (sql)\nJava output based questions",
+      "difficulty": "5",
+      "resources": "Sql by codehelp youtube channel\ndsa by codehelp youtube channel"
+    },
+    {
+      "branch": "IT",
+      "questions": "Basic java code and sql queries",
+      "difficulty": "4",
+      "resources": ""
+    },
+    {
+      "branch": "CSE",
+      "questions": "SQL section - select correct query or queries for the given task, which function is used to ensure entire column satisfies a given condition, join mcq\n\nJava - outcome based questions,  post-pre increment/decrement operation\n\nAptitude-\n\nWork-time related questions, speed of train, lenght of platform and time is given calculate length of train, profit and loss questions,  menstruation based questions (change in area of rectangle, etc.), total squares in an 8\u00d78 checkered board",
+      "difficulty": "6",
+      "resources": "GFG, indiaBix, freeware, pre-installed,interviewBit"
+    },
+    {
+      "branch": "IT",
+      "questions": "1. Number of squares in 8x8 grid.\n2. Least number divisible by nos from 1-10\n3. Length of train based on distance and speed.\n4. Difference between truncate and Delete command.\n5. Finding errors in SQL queries.",
+      "difficulty": "6",
+      "resources": "Youtube, Gfg for aptitude part, DBMS and Java from any channel on youtube"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Number of squares in a grid , profit loss , sql queries , java output based",
+      "difficulty": "5",
+      "resources": "Interview bit"
+    },
+    {
+      "branch": "AIDS",
+      "questions": "25 questions Aptitude, Java basic questions and also from SQL  basic questions select and count",
+      "difficulty": "6",
+      "resources": "Geeks for geeks"
+    },
+    {
+      "branch": "CSE",
+      "questions": "There is a grid of 8 x 8 calculate total number of squares .",
+      "difficulty": "6",
+      "resources": "interviewbit , gfg"
+    },
+    {
+      "branch": "CSE",
+      "questions": "basic ques of aptitude and basic sql queries and java ques were based on string and thread",
+      "difficulty": "5",
+      "resources": "Gfg and career ride"
+    },
+    {
+      "branch": "IT",
+      "questions": "Sql queries based question about drop truncate and core java questions like what will be the output of the given code",
+      "difficulty": "5",
+      "resources": "Geeks for geeks and w3s school"
+    },
+    {
+      "branch": "CSE",
+      "questions": "In java section we have to tell the output of given code",
+      "difficulty": "5",
+      "resources": "Youtube"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Joints in sql, queries, main keywords of sql, errors in queries, basic java outputs of the code, classes and objects, etc",
+      "difficulty": "4",
+      "resources": "Gfg, any site containing basic java and SQL questions"
+    },
+    {
+      "branch": "AIDS",
+      "questions": "Basic aptitude, sql and Java mcq",
+      "difficulty": "4",
+      "resources": "YouTube"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Output based questions in java , questions on queries of SQL,in aptitude question on number system, calendar,blood relation",
+      "difficulty": "8",
+      "resources": "YouTube,gfg"
+    },
+    {
+      "branch": "IT",
+      "questions": "1) a and b is 3:5 and b is 10 more than a then find the value of a.\n2) biggest number that can be divided by all the numbers from 1 to 10",
+      "difficulty": "4",
+      "resources": "Gfg"
+    },
+    {
+      "branch": "IT",
+      "questions": "Selling price, profit loss, , string builder in java , sql query",
+      "difficulty": "6",
+      "resources": "Kg academy , gfg"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Java fundamentals in string builder, apti mcqs were around surface area, train speed, age relations, and sql ques on have group by queries.",
+      "difficulty": "3",
+      "resources": "Indiabix for apti"
+    },
+    {
+      "branch": "AIDS",
+      "questions": "Aptitude-Time&work,profit& loss, probability,area& perimeter,series \nJava-thread, output, string \nSql-drop&truncate,sql queries",
+      "difficulty": "7",
+      "resources": "Geeks for geeks , youtube for aptitude"
+    },
+    {
+      "branch": "IT",
+      "questions": "25 apti questions were easy like work, distance time, quant, probability, etc\n12 java questions not hard either \nBasic input output, threads, language related\n7 sql questions like difference between drop and truncate, query related on group by, having,etc",
+      "difficulty": "4",
+      "resources": "Interview bit, indiabix, GFG and other resources"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Basics of java, aptitude etc",
+      "difficulty": "5",
+      "resources": "Online resources"
+    },
+    {
+      "branch": "IT",
+      "questions": "Basic output based questions",
+      "difficulty": "8",
+      "resources": "Na"
+    },
+    {
+      "branch": "CSE",
+      "questions": "SQL\nJOINS \nGROUP BY\nAPTITUDE",
+      "difficulty": "6",
+      "resources": "GFG"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Different types of join sql, exception handling in Java, parent and son age like problems, profit discount problems",
+      "difficulty": "6",
+      "resources": "Geek of geeks, striver"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Many questions from string,basic SQL,and %question most",
+      "difficulty": "2",
+      "resources": "Preference indiaBox for appitude"
+    },
+    {
+      "branch": "IT",
+      "questions": "1 ) 8 rows 8 columns tell how many squares we can made , other questions are also from basic quant \n2) basic sql query like select from where\n3) basic java questions of function etc",
+      "difficulty": "4",
+      "resources": "Watch sql and dsa videos on youtube"
+    },
+    {
+      "branch": "IT",
+      "questions": "1. Age based question \n2. Speed based question\n3. Java string based question",
+      "difficulty": "4",
+      "resources": "No resources required, just basic knowledge"
+    },
+    {
+      "branch": "IT",
+      "questions": "java output based question\nfamily relation \nage questions\npercentage\nleast possible number\nsql questions",
+      "difficulty": "7",
+      "resources": "IndiaBix for aptitude\nPrepInsta for mock tests"
+    },
+    {
+      "branch": "CSE",
+      "questions": "In java, the queations were mainly based on string builder",
+      "difficulty": "4",
+      "resources": "Google"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Calculate total profit and loss , inner join",
+      "difficulty": "6",
+      "resources": "Geeks for geeks"
+    },
+    {
+      "branch": "CSE",
+      "questions": "25 Basic Aptitude questions related to : age,profit,numbers, sequence \n7 SQL questions on: joins,group by ,check keyword\n12 java questions related to: stringbuilder, output based questions,thread",
+      "difficulty": "4",
+      "resources": "SQL from code help YouTube channel,\nJava from college notes"
+    },
+    {
+      "branch": "CSE",
+      "questions": "a lot of java syntax and basic aptitude followed by sql basics",
+      "difficulty": "5",
+      "resources": "code with babbar"
+    },
+    {
+      "branch": "IT",
+      "questions": "Aptitude 25 Q- Age based, Profit loss, Work time and some more easy. \nJava 12 Q - Loop and OOP based outputs. \nSQL 8-10 Q- Basic query and theory like select, group by, join, count.",
+      "difficulty": "3",
+      "resources": "Gfg"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Java output,loops question",
+      "difficulty": "4",
+      "resources": "Geeks for geeks"
+    },
+    {
+      "branch": "IT",
+      "questions": "1) Length of rectangle was increased by 25% and breadth reduced by 20%. Change in Area.\n2)A item bought for 600 sold for a profit of 25%, what is the Selling price\n3)if a=5,b=3,c=7. what would be output for a=a++ + --b*c--\n4)A train covers distance of 240 km in 20s with a speed of 90km/h.What is length of train\n5)A completes work in 15 days and A and B together in 10 days. Work done by B alone?\n6) Number of squares that can it into 8X8  square area\n7)Product of three numbers is 120, find the sum of numbers",
+      "difficulty": "4",
+      "resources": "GFG, Interview Bit"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Section 1 -> Aptitude\n(Quantitative Aptitude, Logical Reasoning, Questions based on percentages, profit/loss, age-based questions, Blood relations, speed/distance ques., area of figures, etc...)\n\nSection 2 -> Java MCQ\n1) Question on multithreading -> thread methods - join, sleep, wait\n2) Output guessing questions\n3) Class and objects based questions were a lot\n\nSection 3 -> SQL MCQ \n1) Group By clause question\n2) constraints were asked like primary key, check constraint\n3) Joins",
+      "difficulty": "6",
+      "resources": "Aptitude -> https://www.placementpreparation.io/\nGFG"
+    },
+    {
+      "branch": "IT",
+      "questions": "DML DDL COMMANDS\nJAVA",
+      "difficulty": "2",
+      "resources": "youtube"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1. Primary key function\n2. Profit and loss questions \n3. Number system questions \n4. String builder output question",
+      "difficulty": "2",
+      "resources": "Geeks for Geeks"
+    },
+    {
+      "branch": "IT",
+      "questions": "In aptitude\nAge related questions\nPerecentage\nQuestion related to perimeter,area etc\nBlood relation\nHow many squares can be formed from 8*8 chess \nIn java\nThere were decent questions from stringbuilder\nOne question of thread(have to tell the output)\nOther were method based questions like there was a function and we have to tell the output of that function\nIn sql\nDifference between truncate and drop\nAnd basic questions of sql queries.",
+      "difficulty": "4",
+      "resources": "Youtube and syllabus"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1)Which join shows the common data of both\nA. Outer. B. Inner. C. Left. D. Cross \n2) A person buys a good afternoon 600 rs and sold it at 20%profit what is final amount \nNote: There were so many similar questions related to profit and discount questions.\n3) machine generates the number at a particular pattern 1,3,12,60,... What will be the next number",
+      "difficulty": "5",
+      "resources": "Geeks for geeks \nYouTube channels"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Code refactoring in java\nDiscounting\nProfit and loss\nErrors in sql commands like select delete etc",
+      "difficulty": "3",
+      "resources": "Coding blocks\nYoutube"
+    },
+    {
+      "branch": "IT",
+      "questions": "Related to errors , related to sql query",
+      "difficulty": "5",
+      "resources": "YouTube and java course"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Basic aptitude & LR (easy level):\nQ- In an 8 \u00d7 8 square grid (like a chessboard), calculate the total number of squares of all sizes that can be formed within the grid.\n\nBasic SQL questions based on tables and queries (GROUP BY, HAVING clause important)\n\nJava MCQs based on code compilation, syntax check etc.",
+      "difficulty": "4",
+      "resources": "W3Schools (SQL), GeeksforGeeks (Java), IndiaBIX (Aptitude), PrepInsta (Mock tests)."
+    },
+    {
+      "branch": "IT",
+      "questions": "easy aptitude , in sql section very easy sql, in java section debugging codes outputs and errors(medium)",
+      "difficulty": "5",
+      "resources": "indiabix"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Drop, truncate,Joins,\nJava - loop, null pointer exception, outputs based questions",
+      "difficulty": "8",
+      "resources": "YouTube, interview bit"
+    },
+    {
+      "branch": "IT",
+      "questions": "in apti question were from maths 6 to 10th and sql basic queries ques , java ques",
+      "difficulty": "3",
+      "resources": "youtube"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Blood relation questions",
+      "difficulty": "6",
+      "resources": "Gfg , google"
+    },
+    {
+      "branch": "AIDS",
+      "questions": "Very basic java questions such as provide output for the given code, aptitude questions such as find sum of 3 consecutive numbers if their product is given. Also in sql questions related to joins and different queries.",
+      "difficulty": "4",
+      "resources": "Refer youtube videos for java and sql"
+    },
+    {
+      "branch": "IT",
+      "questions": "Aptitude:Age , profit/loss,Marked price,\nSql Query:Finding error, selecting correct sql statements\nJava technical MCQ print output",
+      "difficulty": "6",
+      "resources": "Gfg ,leetcode and any aptitude website"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Time and work , number series, ap ..\nJava : data type,thread , string , string builder , operators, sql joins. , sql queries , drop vs truncate etc",
+      "difficulty": "6",
+      "resources": "Gfg aptitude articles , java from w3school and sql as well"
+    },
+    {
+      "branch": "IT",
+      "questions": "1. What is the use of  DROP and TRUNCATE command \n2. JOIN command function \n3. If the age ratio of A and B is 3:5 and B is exceed 10 year to A then what is the current age of A.",
+      "difficulty": "7",
+      "resources": "https://youtu.be/RWdNhJWwzSs?si=AYYNDwBAC51nTCGI"
+    },
+    {
+      "branch": "IT",
+      "questions": "1 - A train is moving with 90km per hr covers distance 240 m in 20 seconds find the lenght of the train\n2 - Ratio of ages of father and son is 3:4 Five years ago father is 3 times the son of age find the current age of son \n3 - find the next number of sequence 1 3 12 60 360...\n4 - what is join in sql \n5 - perimeter of rectangle is 60 cm if one side is 15 cm find the other side",
+      "difficulty": "3",
+      "resources": "Practice question from indiabix website for aptitude \nSolve sql questions"
+    },
+    {
+      "branch": "IT",
+      "questions": "-string builder basics \n-operator precedence \n-join\n-CRUD commands in sql",
+      "difficulty": "4",
+      "resources": "Online resources and placement cell help"
+    },
+    {
+      "branch": "IT",
+      "questions": "String Builder, Operator precedence, java basics, Sql basics, CRUD commands, Blood Relation Question, Basic reasoning questions.",
+      "difficulty": "6",
+      "resources": "."
+    },
+    {
+      "branch": "CSE",
+      "questions": "Stringbuilders in java, opeartor precedence , oops concepts of java , CRUD commands and join questions in Sql, reasoning questions and blood relations , profit loss based questions",
+      "difficulty": "4",
+      "resources": "Sql sheet of lc"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Stringbuilder in Java , join operations in sql , basic aptitude questions of sequence and series, age questions, basic java codes",
+      "difficulty": "4",
+      "resources": "https://www.indiabix.com/aptitude/questions-and-answers/"
+    },
+    {
+      "branch": "IT",
+      "questions": "1.find the joins in sql statements \n2.find loops result (for loops)",
+      "difficulty": "7",
+      "resources": "YouTube,courses"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1. Output of inner join and outer join\n2. Family relation and hierarchy question\n3. No of days taken by a man to complete a work when 2 men complete it in 10 days and other man in 15 days",
+      "difficulty": "2",
+      "resources": "Gfg, leetcode"
+    },
+    {
+      "branch": "CSE",
+      "questions": "basic java, sql and apti",
+      "difficulty": "5",
+      "resources": "code with babbar"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Sql commands like joining , delete, update. \nIn java , oops concepts were there.\nQuantitative aptitude was from topic work done , speed and time , percentage, blood relation",
+      "difficulty": "6",
+      "resources": "W3 SCHOOL \nYoutube"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1. Difference between truncate and drop\n2. Keyword used to specify a condition all entries a table must follow\n3. Type of join used to connect tables when entry exists in both\n4. A man completes a work in x days, 2 men in 10 days, other man in 15 days, find x",
+      "difficulty": "2",
+      "resources": "Nothing"
+    },
+    {
+      "branch": "IT",
+      "questions": "1. Number of squares can be made from 8\u00d78 grid\n2. Given the ratio of ages and relation then find ages\n3. Sum of squares of 2 consecutive even number is given find the two numbers \n4. Truncate and drop command difference \n5. == And .equals in string matching for output based question",
+      "difficulty": "8",
+      "resources": "Geeksforgeeks"
+    },
+    {
+      "branch": "IT",
+      "questions": "Sql queries, join ques, java output question, keyword ques, train length ques, blood relation ques, current age question, number of squares, weekdays ques",
+      "difficulty": "7",
+      "resources": "Geeksforgeeks and youtube"
+    },
+    {
+      "branch": "AIDS",
+      "questions": "1.SP CP\n2.Age based questions \n3.Blood relationship \n4.Work Time\n5.Speed and distance problem \n6.Probability",
+      "difficulty": "5",
+      "resources": "Geeksforgeeks"
+    },
+    {
+      "branch": "CSE",
+      "questions": "DBMS queries and constraints",
+      "difficulty": "5",
+      "resources": "Gfg top 60 core subjects questions"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1. Difference between Drop and Truncate\n2. Father and son combined age is 50 five years back father age is 3 times as son what is son current age\n3. Train travelling at 90km/hr crosses of 240 m in 12 s tell the length of train",
+      "difficulty": "4",
+      "resources": "Youtube"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1. Perimeter, area\n2. Percentage\n3. Profit/loss",
+      "difficulty": "2",
+      "resources": "Kunal kushwaha, gate smashers"
+    },
+    {
+      "branch": "AIDS",
+      "questions": "1.Find length of train if speed and size of path is given \n2. Profit percentage ques\n3. Probability",
+      "difficulty": "5",
+      "resources": "YouTube"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Apti ,-time/work , area , speed vs distance\nSql - Join, basic knowledge of ddl commands\nJava - string builder , strings,threads, operators",
+      "difficulty": "7",
+      "resources": "Youtube enough for crack"
+    },
+    {
+      "branch": "IT",
+      "questions": "Java:\n\n1. Simple Infinite while loop question in java\n2. Thread based question in java using thread to execute print statement after 1000ms\n3. Multiple string builder questions in java\n4. Java class based and questions related to output and errors\n\nSQL:\n\n1. which join will only select items from both tables\n\nAptitude:\n\nSimple profit,loss percentage questions\nProbability question\nAge calculation\nTrain length calculation when speed and distance are given etc.",
+      "difficulty": "4",
+      "resources": "YouTube"
+    },
+    {
+      "branch": "IT",
+      "questions": "Aptitude: 25 qns include quant and logical both ... Qns like : probability, time and speed, work and much more\nJava programming: 12 qns like basic java programming in which tell this loop will run for infinite or will give error, tell output of the code , basic string operations\nSQL: 8 qns like choose SQL commands that satisfy the qns (table are also given) , difference like truncate and drop",
+      "difficulty": "5",
+      "resources": "Aptitude: prepinsta , gfg . Learn programming language u can refer YouTube too"
+    },
+    {
+      "branch": "IT",
+      "questions": "Aptitude has proportion based question on age of two people\nFind the next number of a pattern\nProfit and Loss question of cost price and selling price\nPerimeter and Area question of square and rectangle\nPrint the output of the given code\nPrint the output of loop\nDifference between  truncate and delete",
+      "difficulty": "5",
+      "resources": "https://www.indiabix.com/aptitude/questions-and-answers\nhttps://www.w3schools.com/sql/"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Train with a speed of 90km/h crosses a bridge of 240 in 20sec what is length of train",
+      "difficulty": "7",
+      "resources": "YouTube leetcode"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Aptitude : time and work, profit, discount, clock, distance",
+      "difficulty": "3",
+      "resources": "Gfg"
+    },
+    {
+      "branch": "IT",
+      "questions": "Relationship based, percentage of area, output based java question",
+      "difficulty": "4",
+      "resources": "https://youtu.be/KE7tQf9spPg?si=ZfkEsb0xT_78wEAW"
+    },
+    {
+      "branch": "AIDS",
+      "questions": "1) calculate length of train given the speed, time and length of bridge\n2) series based questions like what comes next 1, 3, 12, 60, 360, ?",
+      "difficulty": "3",
+      "resources": "not required, test was quite easy with basic questions"
+    },
+    {
+      "branch": "CSE",
+      "questions": "sql queries, having, group by, joins, java output based",
+      "difficulty": "8",
+      "resources": "aptitude sheets provided by college"
+    },
+    {
+      "branch": "IT",
+      "questions": "group by, select , quantitative aptitude from time and work, profit and loss , discount , speed and time , logic reasoning questions like blood relation , number series and java output based questions like  guessing questions the output of the questions",
+      "difficulty": "6",
+      "resources": "Gfg, leetcode questions"
+    },
+    {
+      "branch": "IT",
+      "questions": "java mcq - output based mcq\nsql mcq - sql queries and correct syntax  based",
+      "difficulty": "7",
+      "resources": "GFG, leetcode, google,  striver A2Z sheet, youtube"
+    },
+    {
+      "branch": "AIDS",
+      "questions": "1. Joins in sql\n2. Train length if travelling at 250km/hr in 20 sec\n3. Arithmetic \n4. Java output based basic",
+      "difficulty": "7",
+      "resources": "Gfg sql blogs, w3 school"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1. Difference between truncate and delete \n2. Ages questions \n3. Blood relations \n4. Math ques based on perimeter, area \n5. Percentages (VERY IMP) \n6. Java output based ques",
+      "difficulty": "4",
+      "resources": "gfg"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1. join in sql 2. output of java code",
+      "difficulty": "5",
+      "resources": "na"
+    },
+    {
+      "branch": "IT",
+      "questions": "Groupby having proportion and ratio percentage",
+      "difficulty": "8",
+      "resources": "youtube"
+    },
+    {
+      "branch": "CSE",
+      "questions": "1) What is the difference between DROP AND TRUNCATE command in SQL\n2) Queries involving GROUP BY and HAVING clause\n3) Aptitude questions regarding time and work,   mensuration, pattern finding \n4) Java objects are created in which memory region\n5)number of squares in chess board\n6)OOPS concepts in JAVA programming\n7) Basic output of given codes",
+      "difficulty": "6",
+      "resources": "GFG interview experiences, Leetcode"
+    },
+    {
+      "branch": "IT",
+      "questions": "aptitude-related to work,age,area. sql- related to queries,commands,java-output related",
+      "difficulty": "5",
+      "resources": "gfg,careerride"
+    },
+    {
+      "branch": "IT",
+      "questions": "Basic Aptitude, Java Questions, And SQL like Table Questions",
+      "difficulty": "7",
+      "resources": "Internet"
+    },
+    {
+      "branch": "IT",
+      "questions": "Easy SQL queries, Aptitude were simple maths",
+      "difficulty": "7",
+      "resources": "Gfg SQL"
+    },
+    {
+      "branch": "CSE",
+      "questions": "Basic java and sql",
+      "difficulty": "5",
+      "resources": "YouTube"
+    },
+    {
+      "branch": "IT",
+      "questions": "Q1- There are 25 ques on the Java where the questions were asked on the snippets of Java code and basic OOPs concepts of Java\nQ2- SQL questions were asked where we have to select the queries for the snippets\nQ3- Aptitude questions were asked on the logical reasoning, mathematics, AP, GP, etc.",
+      "difficulty": "8",
+      "resources": "GFG, Leetcode, Youtube"
+    }
+  ]
+}

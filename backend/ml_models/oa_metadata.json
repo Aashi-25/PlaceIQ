@@ -1,42 +1,42 @@
 {
-  "model_name": "LogisticRegression",
-  "selected_configuration": "LogisticRegression_balanced",
-  "model_version": "oa_demo_v1_20261118",
-  "status": "DEMO_MODEL",
-  "dataset_type": "SYNTHETIC_DEMO",
-  "dataset_source": "seed_historical_recruitment.py",
-  "is_synthetic": true,
+  "model_name": "XGBClassifier",
+  "selected_configuration": "XGBoost_scaled",
+  "model_version": "oa_inst_v1_20261129",
+  "status": "MODEL",
+  "dataset_type": "INSTITUTIONAL",
+  "dataset_source": "uploaded_recruitment_round_results",
+  "is_synthetic": false,
   "training_environment": "PlaceIQ ML Gateway",
-  "training_date": "2026-11-18T14:36:28.283516+00:00",
-  "training_rows": 24,
-  "train_set_size": 18,
-  "test_set_size": 6,
-  "unique_students": 8,
-  "positive_count": 12,
-  "negative_count": 12,
-  "positive_class_ratio": 0.5,
+  "training_date": "2026-11-29T15:06:06.643381+00:00",
+  "training_rows": 899,
+  "train_set_size": 731,
+  "test_set_size": 168,
+  "unique_students": 380,
+  "positive_count": 397,
+  "negative_count": 502,
+  "positive_class_ratio": 0.4416,
   "split_strategy": "GroupShuffleSplit(test_size=0.20, groups=student_id)",
-  "validation_strategy": "GroupKFold(n_splits=2) on train split only",
+  "validation_strategy": "GroupKFold(n_splits=5) on train split only",
   "cross_validation_results": {
     "LogisticRegression_standard": {
-      "mean_macro_f1": 0.7749,
-      "mean_pr_auc": 1.0,
-      "combined_selection_score": 0.8649
+      "mean_macro_f1": 0.6466,
+      "mean_pr_auc": 0.6491,
+      "combined_selection_score": 0.6476
     },
     "LogisticRegression_balanced": {
-      "mean_macro_f1": 0.8334,
-      "mean_pr_auc": 1.0,
-      "combined_selection_score": 0.9
+      "mean_macro_f1": 0.6561,
+      "mean_pr_auc": 0.6461,
+      "combined_selection_score": 0.6521
     },
     "XGBoost_standard": {
-      "mean_macro_f1": 0.25,
-      "mean_pr_auc": 0.5,
-      "combined_selection_score": 0.35
+      "mean_macro_f1": 0.6606,
+      "mean_pr_auc": 0.7138,
+      "combined_selection_score": 0.6819
     },
     "XGBoost_scaled": {
-      "mean_macro_f1": 0.25,
-      "mean_pr_auc": 0.5,
-      "combined_selection_score": 0.35
+      "mean_macro_f1": 0.6762,
+      "mean_pr_auc": 0.7078,
+      "combined_selection_score": 0.6888
     }
   },
   "feature_names": [
@@ -47,7 +47,6 @@
     "aptitude_score",
     "reasoning_score",
     "dsa_score",
-    "core_cs_score",
     "prior_oa_appeared",
     "prior_oa_cleared",
     "prior_oa_clear_rate",
@@ -60,40 +59,40 @@
   ],
   "metrics": {
     "selected_model": {
-      "accuracy": 1.0,
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "macro_f1": 1.0,
-      "roc_auc": 1.0,
-      "pr_auc": 1.0,
-      "brier_score": 0.0489,
+      "accuracy": 0.6548,
+      "precision": 0.5818,
+      "recall": 0.8421,
+      "f1": 0.6882,
+      "macro_f1": 0.6508,
+      "roc_auc": 0.7346,
+      "pr_auc": 0.6849,
+      "brier_score": 0.1965,
       "confusion_matrix": [
         [
-          3,
-          0
+          46,
+          46
         ],
         [
-          0,
-          3
+          12,
+          64
         ]
       ]
     },
     "cv_validation": {
-      "mean_macro_f1": 0.8334,
-      "mean_pr_auc": 1.0,
-      "combined_selection_score": 0.9
+      "mean_macro_f1": 0.6762,
+      "mean_pr_auc": 0.7078,
+      "combined_selection_score": 0.6888
     }
   },
   "diagnostics": {
-    "rows_total": 24,
-    "rows_institutional": 0,
-    "rows_synthetic": 24,
-    "rows_with_pre_event_assessment": 24,
-    "rows_with_historical_criteria": 24
+    "rows_total": 899,
+    "rows_institutional": 899,
+    "rows_synthetic": 0,
+    "rows_with_pre_event_assessment": 398,
+    "rows_with_historical_criteria": 899
   },
-  "selection_rationale": "Selected LogisticRegression_balanced via 2-fold GroupKFold cross-validation within training split (CV Macro F1=0.8334, CV PR-AUC=1.0). Untouched test evaluation: Macro F1=1.0, ROC-AUC=1.0, PR-AUC=1.0, Brier=0.0489.",
+  "selection_rationale": "Selected XGBoost_scaled via 5-fold GroupKFold cross-validation within training split (CV Macro F1=0.6762, CV PR-AUC=0.7078). Untouched test evaluation: Macro F1=0.6508, ROC-AUC=0.7346, PR-AUC=0.6849, Brier=0.1965.",
   "threshold": 0.5,
-  "dataset_version": "synthetic_recruitment_v1",
+  "dataset_version": "institutional_recruitment_v1",
   "probability_semantic": "Estimated OA clearance probability (empirical classifier output, uncalibrated)"
 }
