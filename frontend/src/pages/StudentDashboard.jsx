@@ -112,14 +112,11 @@ export default function StudentDashboard() {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-            <Badge variant="verified" dot size="sm">
-              BPIT · Student Portal
-            </Badge>
+          <div className="flex flex-wrap items-center gap-2 mb-1.5">
             <Badge variant="neutral" size="sm" className="font-mono tabular-nums">
-              {student.branch || "CSE"} · Batch {student.batch || "2026"}
+              {student.branch || "CSE"} · Batch {student.batch || "2027"}
             </Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight">
@@ -135,6 +132,7 @@ export default function StudentDashboard() {
           size="md"
           loading={downloading}
           onClick={handleDownloadDossier}
+          className="self-start sm:self-auto shrink-0"
           leftIcon={
             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />

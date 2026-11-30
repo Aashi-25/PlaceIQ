@@ -104,10 +104,6 @@ export default function Navbar({ onToggleSidebar, isSidebarOpen }) {
         </button>
 
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-stone-400">
-            <span className="truncate">{meta.section}</span>
-            <span>/</span>
-          </div>
           <p className="text-sm sm:text-base font-semibold tracking-tight text-stone-900 truncate leading-tight">
             {meta.title}
           </p>

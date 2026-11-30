@@ -34,7 +34,7 @@ export default function Layout() {
       <Sidebar isOpen={sidebarOpen} onClose={closeSidebar} />
       <div className="flex-1 flex flex-col min-w-0 transition-all duration-200">
         <Navbar onToggleSidebar={toggleSidebar} isSidebarOpen={sidebarOpen} />
-        <main className="flex-1 px-4 py-6 sm:px-6 md:px-8 lg:px-10 overflow-x-hidden">
+        <main className="flex-1 px-4 py-6 pb-24 sm:px-6 md:px-8 lg:px-10 overflow-x-hidden">
           <div className="max-w-7xl mx-auto">
             <Outlet />
           </div>

@@ -36,7 +36,7 @@ export default function RadarSkillChart({
   const size = 420;
   const cx = size / 2;
   const cy = size / 2;
-  const maxR = 130;
+  const maxR = 122;
   const gridLevels = [0.2, 0.4, 0.6, 0.8, 1.0];
 
   // Helper to compute (x, y) for a given axis index and normalized value (0.0 to 1.0)
@@ -53,7 +53,7 @@ export default function RadarSkillChart({
   // Label coordinates (positioned slightly beyond 100% radius)
   const getLabelPoint = (index) => {
     const angle = -Math.PI / 2 + (index * 2 * Math.PI) / numAxes;
-    const r = maxR + 32;
+    const r = maxR + 24;
     return {
       x: cx + r * Math.cos(angle),
       y: cy + r * Math.sin(angle),
@@ -144,12 +144,12 @@ export default function RadarSkillChart({
       </div>
 
       {/* Main Radar SVG + Interactive Details */}
-      <div className="grid lg:grid-cols-12 gap-8 items-center">
+      <div className="flex flex-col gap-6">
         {/* SVG Spider Chart */}
-        <div className="lg:col-span-7 flex justify-center relative select-none">
+        <div className="flex justify-center relative select-none px-1">
           <svg
-            viewBox={`0 0 ${size} ${size}`}
-            className="w-full max-w-[400px] h-auto overflow-visible"
+            viewBox="-95 -10 610 440"
+            className="w-full max-w-[520px] h-auto"
           >
             <defs>
               {/* Radial gradient fill for the polygon */}
@@ -400,7 +400,7 @@ export default function RadarSkillChart({
         </div>
 
         {/* Diagnostic Panel & Axis Explorer */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="space-y-4">
           {/* Active Highlight or Summary Card */}
           <div className="bg-[#FAF6F0] p-5 rounded-2xl border border-stone-200/90 relative overflow-hidden">
             <AnimatePresence mode="wait">
@@ -488,34 +488,34 @@ export default function RadarSkillChart({
           </div>
 
           {/* Quick Stat Pill Grid */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-2xl bg-white border border-stone-200 shadow-2xs">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="p-4 rounded-2xl bg-[#FFFDF9] border border-[#E7DFD3] min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
                 ★ Top Strength
               </p>
-              <p className="text-xs font-bold text-stone-900 mt-1 truncate">
+              <p className="text-xs sm:text-sm font-semibold text-stone-900 mt-1 leading-snug">
                 {topSkill?.axis || "—"}
               </p>
-              <p className="text-xs font-mono font-black text-emerald-600 mt-0.5">
+              <p className="text-xs font-mono tabular-nums font-bold text-[#1B4332] mt-1">
                 {topSkill?.score != null ? `${Math.round(topSkill.score)}/100` : "Awaiting data"}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-white border border-stone-200 shadow-2xs">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">
+            <div className="p-4 rounded-2xl bg-[#FFFDF9] border border-[#E7DFD3] min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-700">
                 ▲ Growth Opportunity
               </p>
-              <p className="text-xs font-bold text-stone-900 mt-1 truncate">
+              <p className="text-xs sm:text-sm font-semibold text-stone-900 mt-1 leading-snug">
                 {growthArea?.axis || "—"}
               </p>
-              <p className="text-xs font-mono font-black text-amber-600 mt-0.5">
+              <p className="text-xs font-mono tabular-nums font-bold text-amber-700 mt-1">
                 {growthArea?.score != null ? `${Math.round(growthArea.score)}/100` : "Awaiting data"}
               </p>
             </div>
           </div>
 
           {/* Mini Axis List */}
-          <div className="space-y-1.5 pt-1">
+          <div className="grid sm:grid-cols-2 gap-2 pt-1">
             {axes.map((a, i) => {
               const isAvailable = a.available !== false && a.score != null;
               return (

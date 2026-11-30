@@ -170,15 +170,8 @@ function SidebarContent({ onClose }) {
       </div>
 
       <div className="p-3.5 border-t border-[#E7DFD3]">
-        <div className="bg-[#FFFDF9] rounded-2xl p-3.5 border border-[#E7DFD3] flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
-              Access Scope
-            </p>
-            <p className="text-xs font-semibold text-stone-800 truncate mt-0.5">
-              {isStudent ? "Student Portal" : "Cohort Workspace"}
-            </p>
-          </div>
+        <div className="flex items-center justify-between px-2 py-1 text-[11px] text-stone-500">
+          <span className="font-medium">Role</span>
           <Badge variant={role === "ADMIN" ? "verified" : "neutral"} dot size="sm">
             {role || "USER"}
           </Badge>
