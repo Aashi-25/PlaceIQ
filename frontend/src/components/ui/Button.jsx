@@ -2,19 +2,19 @@ import { forwardRef } from "react";
 
 const VARIANTS = {
   primary:
-    "bg-[#1B4332] text-[#FAF6F0] hover:bg-[#143325] border border-[#1B4332] shadow-xs",
+    "bg-stone-900 text-white hover:bg-emerald-700 border border-stone-900 hover:border-emerald-700 shadow-sm",
   secondary:
-    "bg-[#E7F0EA] text-[#143325] hover:bg-[#D7E8DD] border border-[#BBD4C3] shadow-2xs",
+    "bg-white text-stone-800 hover:bg-stone-100 hover:border-stone-900 border border-stone-300 shadow-2xs",
   ghost:
-    "bg-transparent text-stone-700 hover:text-stone-900 hover:bg-[#EFE7DA]/80 border border-transparent",
+    "bg-transparent text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 border border-transparent",
   destructive:
-    "bg-rose-50 text-rose-800 hover:bg-rose-100 border border-rose-200/90 shadow-2xs",
+    "bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 shadow-2xs",
 };
 
 const SIZES = {
-  sm: "h-8 px-3 text-xs rounded-xl gap-1.5",
-  md: "h-10 px-4 text-xs sm:text-sm rounded-xl gap-2",
-  lg: "h-11 px-5 text-sm rounded-2xl gap-2",
+  sm: "h-8 px-3.5 text-[11px] rounded-full gap-1.5",
+  md: "h-10 px-5 text-xs rounded-full gap-2",
+  lg: "h-11 px-6 text-xs rounded-full gap-2",
 };
 
 function Spinner() {
@@ -64,7 +64,7 @@ export const Button = forwardRef(function Button(
       ref={ref}
       type={type}
       disabled={isDisabled}
-      className={`inline-flex items-center justify-center font-semibold tracking-tight transition-all duration-150 select-none active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF6F0] disabled:opacity-50 disabled:pointer-events-none cursor-pointer ${
+      className={`inline-flex items-center justify-center font-bold uppercase tracking-wider transition-all duration-150 select-none active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF6F0] disabled:opacity-50 disabled:pointer-events-none cursor-pointer ${
         VARIANTS[variant] || VARIANTS.primary
       } ${SIZES[size] || SIZES.md} ${className}`}
       {...props}

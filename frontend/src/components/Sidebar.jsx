@@ -79,19 +79,16 @@ function SidebarNavItem({ item, onClick }) {
       end={item.end}
       onClick={onClick}
       className={({ isActive }) =>
-        `group relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold tracking-tight transition-all ${
+        `flex items-center gap-3 px-4 py-3 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
           isActive
-            ? "bg-[#E7F0EA] text-[#143325] border border-[#BBD4C3]/80 shadow-2xs"
-            : "text-stone-600 hover:text-stone-900 hover:bg-[#EFE7DA]/75 border border-transparent"
+            ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/20"
+            : "text-stone-600 hover:text-stone-900 hover:bg-stone-200/60"
         }`
       }
     >
       {({ isActive }) => (
         <>
-          {isActive && (
-            <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[#1B4332]" />
-          )}
-          <span className={isActive ? "text-[#1B4332]" : "text-stone-500 group-hover:text-stone-800"}>
+          <span className={isActive ? "text-white" : "text-stone-500"}>
             {item.icon}
           </span>
           <span className="truncate">{item.label}</span>
@@ -113,26 +110,23 @@ function SidebarContent({ onClose }) {
   };
 
   return (
-    <div className="w-64 h-full bg-[#FAF6F0] border-r border-[#E7DFD3] flex flex-col justify-between overflow-y-auto">
+    <div className="w-64 h-full bg-[#FAF6F0] border-r border-stone-200/80 flex flex-col justify-between overflow-y-auto">
       <div>
-        <div className="h-16 px-5 flex items-center justify-between border-b border-[#E7DFD3]">
+        <div className="h-16 px-5 flex items-center justify-between border-b border-stone-200/80">
           <NavLink to="/" onClick={handleNavClick} className="flex items-center gap-2.5 group min-w-0">
-            <div className="w-8 h-8 bg-[#1B4332] text-[#FAF6F0] rounded-xl flex items-center justify-center text-xs font-bold group-hover:bg-emerald-800 transition-colors shrink-0">
+            <div className="w-8 h-8 bg-stone-900 text-white rounded-full flex items-center justify-center text-xs font-bold group-hover:bg-emerald-600 transition-colors shrink-0">
               P
             </div>
             <div className="min-w-0">
-              <span className="font-bold text-sm text-stone-900 tracking-tight block leading-tight truncate">
+              <span className="font-extrabold text-sm text-stone-900 uppercase tracking-widest block leading-tight truncate">
                 PlaceIQ
-              </span>
-              <span className="text-[10px] font-medium text-stone-500 block truncate">
-                BPIT Training &amp; Placement
               </span>
             </div>
           </NavLink>
           {onClose && (
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-xl border border-[#DDD3C4] bg-[#FFFDF9] flex items-center justify-center text-stone-600 hover:bg-[#F3ECE1] hover:text-stone-900 transition-colors shrink-0"
+              className="w-8 h-8 rounded-full border border-stone-300 bg-white flex items-center justify-center text-stone-600 hover:bg-stone-200/80 hover:text-stone-900 transition-colors shrink-0"
               title="Collapse sidebar"
               aria-label="Collapse sidebar"
             >

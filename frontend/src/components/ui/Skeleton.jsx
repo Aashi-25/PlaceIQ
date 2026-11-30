@@ -4,7 +4,7 @@ export function Skeleton({ className = "h-4 w-full rounded-lg" }) {
 
 export function MetricSkeleton() {
   return (
-    <div className="rounded-2xl bg-[#FFFDF9] border border-[#E7DFD3] p-5 space-y-3">
+    <div className="rounded-[28px] bg-white border border-stone-200 p-5 space-y-3">
       <Skeleton className="h-3 w-24 rounded-md" />
       <Skeleton className="h-8 w-20 rounded-lg" />
       <Skeleton className="h-3 w-36 rounded-md" />
@@ -14,7 +14,7 @@ export function MetricSkeleton() {
 
 export function CardSkeleton({ rows = 3 }) {
   return (
-    <div className="rounded-2xl bg-[#FFFDF9] border border-[#E7DFD3] p-5 sm:p-6 space-y-4">
+    <div className="rounded-[28px] bg-white border border-stone-200 p-5 sm:p-7 space-y-4">
       <div className="flex items-center justify-between gap-4">
         <Skeleton className="h-5 w-44 rounded-lg" />
         <Skeleton className="h-6 w-20 rounded-full" />

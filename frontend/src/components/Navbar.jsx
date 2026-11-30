@@ -88,12 +88,12 @@ export default function Navbar({ onToggleSidebar, isSidebarOpen }) {
   }, []);
 
   return (
-    <header className="h-16 bg-[#FAF6F0]/88 backdrop-blur-md border-b border-[#E7DFD3] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sticky top-0 z-20">
+    <header className="h-16 bg-[#FAF6F0]/90 backdrop-blur-md border-b border-stone-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sticky top-0 z-20">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="w-9 h-9 rounded-xl border border-[#DDD3C4] bg-[#FFFDF9] text-stone-700 hover:bg-[#F3ECE1] hover:text-stone-900 transition-all flex items-center justify-center shrink-0 active:scale-95"
+          className="w-9 h-9 rounded-full border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 hover:text-stone-900 transition-all flex items-center justify-center shrink-0 active:scale-95"
           title={isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
           aria-label="Toggle navigation"
           aria-expanded={isSidebarOpen}
@@ -104,7 +104,7 @@ export default function Navbar({ onToggleSidebar, isSidebarOpen }) {
         </button>
 
         <div className="min-w-0">
-          <p className="text-sm sm:text-base font-semibold tracking-tight text-stone-900 truncate leading-tight">
+          <p className="text-sm sm:text-base font-extrabold tracking-tight text-stone-900 truncate leading-tight">
             {meta.title}
           </p>
         </div>
@@ -133,18 +133,18 @@ export default function Navbar({ onToggleSidebar, isSidebarOpen }) {
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
-            className="flex items-center gap-2.5 bg-[#FFFDF9] hover:bg-[#F3ECE1]/60 px-2.5 sm:px-3 py-1.5 rounded-xl border border-[#E7DFD3] transition-colors cursor-pointer"
+            className="flex items-center gap-2.5 bg-white hover:bg-stone-100/70 px-2.5 sm:px-3.5 py-1.5 rounded-full border border-stone-200 shadow-2xs transition-colors cursor-pointer"
             aria-expanded={menuOpen}
             aria-label="Profile menu"
           >
-            <div className="w-7 h-7 bg-[#1B4332] text-[#FAF6F0] rounded-lg flex items-center justify-center text-xs font-semibold shrink-0">
+            <div className="w-7 h-7 bg-stone-900 text-white rounded-full flex items-center justify-center text-xs font-bold shrink-0">
               {user?.email?.[0]?.toUpperCase() || "P"}
             </div>
             <div className="hidden sm:block text-left">
-              <p className="text-xs font-semibold text-stone-900 leading-none max-w-[160px] truncate">
+              <p className="text-xs font-bold text-stone-900 leading-none max-w-[160px] truncate">
                 {user?.email}
               </p>
-              <p className="text-[10px] text-stone-500 font-medium uppercase tracking-wider mt-0.5">
+              <p className="text-[10px] text-stone-400 font-bold uppercase tracking-wider mt-0.5">
                 {role}
               </p>
             </div>
@@ -159,7 +159,7 @@ export default function Navbar({ onToggleSidebar, isSidebarOpen }) {
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-[#FFFDF9] border border-[#E7DFD3] shadow-lg p-2 z-50 space-y-1">
+            <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-stone-200 shadow-lg p-2 z-50 space-y-1">
               <div className="px-3 py-2 border-b border-[#EFE7DA]">
                 <p className="text-xs font-semibold text-stone-900 truncate">{user?.email}</p>
                 <div className="mt-1.5">

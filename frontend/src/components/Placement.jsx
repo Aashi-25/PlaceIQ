@@ -10,10 +10,10 @@ import {
 } from "./ui";
 
 export const inputClass =
-  "w-full rounded-xl border border-[#DDD3C4] bg-[#FFFDF9] px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 transition-all";
+  "w-full rounded-2xl border border-stone-300 bg-[#FAF6F0] px-4 py-3 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 transition-all";
 
 export const buttonClass =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#1B4332] px-4 py-2.5 text-xs font-semibold tracking-tight text-[#FAF6F0] hover:bg-[#143325] active:scale-[0.98] transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer shadow-xs";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-stone-900 px-6 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-emerald-700 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-sm";
 
 export function useResource(url, revision = 0) {
   const [state, setState] = useState({
@@ -66,16 +66,16 @@ export function Card({ title, subtitle, action, variant = "default", children, c
   );
 }
 
-export function PageTitle({ title, subtitle, eyebrow = "PlaceIQ / Placement Intelligence", action = null }) {
+export function PageTitle({ title, subtitle, eyebrow = null, action = null }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
       <div className="min-w-0">
         {eyebrow && (
-          <Badge variant="verified" dot size="sm">
+          <Badge variant="verified" dot size="sm" className="mb-3">
             {eyebrow}
           </Badge>
         )}
-        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-stone-900 mt-3 leading-tight">
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-stone-900 leading-tight">
           {title}
         </h1>
         {subtitle && (
@@ -129,29 +129,29 @@ export function Metric({ label, value, detail, badge = null, className = "" }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22 }}
-      className={`rounded-2xl bg-[#FFFDF9] p-5 border border-[#E7DFD3] shadow-[0_1px_2px_rgba(28,25,23,0.04)] flex flex-col justify-between h-full ${className}`}
+      className={`rounded-[28px] bg-white p-6 border border-stone-200 shadow-sm flex flex-col justify-between h-full ${className}`}
     >
       <div>
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] uppercase tracking-wider font-semibold text-stone-500">
+          <p className="text-xs uppercase tracking-wider font-bold text-stone-500">
             {label}
           </p>
           {badge}
         </div>
-        <div className="mt-3">
+        <div className="mt-4">
           {isText ? (
-            <p className="text-base font-semibold text-stone-500">
+            <p className="text-base font-bold text-stone-500">
               {strVal || "Unavailable"}
             </p>
           ) : (
-            <p className="text-3xl sm:text-4xl font-bold tracking-tight text-[#1B4332] font-mono tabular-nums">
+            <p className="text-3xl sm:text-4xl font-extrabold tracking-tight text-emerald-600 font-mono tabular-nums">
               {value}
             </p>
           )}
         </div>
       </div>
       {detail && (
-        <p className="text-xs text-stone-500 mt-3 pt-2.5 border-t border-[#EFE7DA] leading-relaxed">
+        <p className="text-xs text-stone-500 mt-3 pt-2.5 border-t border-stone-100 leading-relaxed">
           {detail}
         </p>
       )}
@@ -169,17 +169,17 @@ export function EligibilityTable({ companies }) {
     );
 
   return (
-    <div className="overflow-x-auto max-h-[540px] rounded-xl border border-[#E7DFD3]">
+    <div className="overflow-x-auto max-h-[540px] rounded-2xl border border-stone-200">
       <table className="w-full text-sm text-left border-collapse">
-        <thead className="sticky top-0 z-10 bg-[#F3ECE1] border-b border-[#E3D8C8]">
-          <tr className="text-[11px] uppercase tracking-wider font-semibold text-stone-600">
-            <th className="py-3 px-4">Company / Role</th>
-            <th className="py-3 px-4">Track</th>
-            <th className="py-3 px-4">Eligibility</th>
-            <th className="py-3 px-4">Policy Comparisons</th>
+        <thead className="sticky top-0 z-10 bg-[#FAF6F0] border-b border-stone-200">
+          <tr className="text-xs uppercase tracking-wider font-bold text-stone-500">
+            <th className="py-3.5 px-4">Company / Role</th>
+            <th className="py-3.5 px-4">Track</th>
+            <th className="py-3.5 px-4">Eligibility</th>
+            <th className="py-3.5 px-4">Policy Comparisons</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#EFE7DA] bg-[#FFFDF9]">
+        <tbody className="divide-y divide-stone-100 bg-white">
           {companies.map((c) => {
             const badgeVariant =
               c.status === "ELIGIBLE"
@@ -191,10 +191,10 @@ export function EligibilityTable({ companies }) {
             return (
               <tr
                 key={c.id}
-                className="hover:bg-[#FAF6F0]/80 transition-colors align-top"
+                className="hover:bg-[#FAF6F0]/70 transition-colors align-top"
               >
                 <td className="py-3.5 px-4">
-                  <span className="font-semibold text-stone-900 block">
+                  <span className="font-bold text-stone-900 block">
                     {c.company_name}
                   </span>
                   <span className="text-xs text-stone-500 block mt-0.5">
@@ -213,8 +213,11 @@ export function EligibilityTable({ companies }) {
                 </td>
                 <td className="py-3.5 px-4 text-xs text-stone-600 space-y-1">
                   {c.reasons?.map((r, i) => (
-                    <p key={i} className="font-mono tabular-nums text-[11px] text-rose-800 bg-rose-50/70 border border-rose-200/70 rounded-lg px-2.5 py-1 inline-block mr-1.5 mb-1">
-                      <span className="capitalize font-sans font-semibold">
+                    <p
+                      key={i}
+                      className="font-mono tabular-nums text-[11px] text-rose-800 bg-rose-50 border border-rose-200/80 rounded-xl px-2.5 py-1 inline-block mr-1.5 mb-1"
+                    >
+                      <span className="capitalize font-sans font-bold">
                         {r.factor.replaceAll("_", " ")}:
                       </span>{" "}
                       {String(r.actual ?? "N/A")} (req {r.operator}{" "}
@@ -225,7 +228,7 @@ export function EligibilityTable({ companies }) {
                     </p>
                   ))}
                   {c.missing?.map((m) => (
-                    <p key={m} className="text-amber-800 text-[11px] font-medium">
+                    <p key={m} className="text-amber-800 text-[11px] font-semibold">
                       Needs verification: {m}
                     </p>
                   ))}
@@ -237,7 +240,7 @@ export function EligibilityTable({ companies }) {
                     </p>
                   )}
                   {c.status === "ELIGIBLE" && (!c.reasons || !c.reasons.length) && (
-                    <span className="text-emerald-800 font-medium">
+                    <span className="text-emerald-700 font-semibold">
                       All academic &amp; backlog thresholds cleared
                     </span>
                   )}

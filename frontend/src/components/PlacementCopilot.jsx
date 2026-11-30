@@ -146,7 +146,7 @@ export default function PlacementCopilot() {
           whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.97 }}
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-2.5 px-4 py-2.5 bg-[#1B4332] text-[#FAF6F0] rounded-full shadow-xl border border-[#143325] hover:bg-[#143325] transition-colors group cursor-pointer"
+          className="flex items-center gap-2.5 px-4 py-3 bg-stone-900 text-white rounded-full shadow-2xl border border-stone-800 hover:bg-emerald-950 transition-colors group cursor-pointer"
           title="Open Placement Copilot"
         >
           <div className="relative">
@@ -170,7 +170,7 @@ export default function PlacementCopilot() {
             transition={{ duration: 0.18 }}
             className="fixed bottom-20 right-5 w-96 max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-6.5rem)] bg-[#FFFDF9] rounded-2xl shadow-2xl border border-[#DFD4C2] flex flex-col z-50 overflow-hidden font-sans"
           >
-            <div className="p-3.5 bg-[#1B4332] text-[#FAF6F0] flex items-center justify-between border-b border-[#143325]">
+            <div className="p-3.5 bg-stone-900 text-white flex items-center justify-between border-b border-stone-800">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-7 h-7 rounded-xl bg-emerald-400/20 text-emerald-200 flex items-center justify-center font-mono font-bold text-xs shrink-0">
                   IQ

@@ -30,9 +30,9 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`rounded-2xl border border-dashed border-[#DFD4C2] bg-[#FAF6F0]/70 px-6 py-10 text-center flex flex-col items-center justify-center ${className}`}
+      className={`rounded-[28px] border border-dashed border-stone-300 bg-[#FAF6F0]/80 px-6 py-10 text-center flex flex-col items-center justify-center ${className}`}
     >
-      <div className="w-11 h-11 rounded-2xl bg-[#E7F0EA] border border-[#BBD4C3]/70 flex items-center justify-center mb-3.5">
+      <div className="w-11 h-11 rounded-full bg-emerald-100 border border-emerald-200/80 flex items-center justify-center mb-3.5 text-emerald-700">
         {icon || <DefaultIcon />}
       </div>
       <h3 className="text-sm font-semibold text-stone-900">{title}</h3>
