@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: placeiq-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: starter
+    healthCheckPath: /
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: https://your-frontend.vercel.app
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SMTP_ENABLED
+        value: "false"

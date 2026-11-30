@@ -1,10 +1,9 @@
-/**
- * Login.jsx — Editorial Hope Rise Style Sign-In Page
- */
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
+import { Badge, Button, Card } from "../components/ui";
+import { inputClass } from "../components/Placement";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -28,103 +27,112 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] text-stone-900 flex flex-col justify-between p-6 md:p-12">
+    <div className="min-h-screen bg-[#FAF6F0] text-stone-900 flex flex-col justify-between p-5 sm:p-8 md:p-12">
       {/* Top Bar */}
       <div className="max-w-7xl w-full mx-auto flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-bold">
+        <Link to="/" className="flex items-center gap-2.5 group">
+          <div className="w-8 h-8 rounded-xl bg-[#1B4332] text-[#FAF6F0] flex items-center justify-center text-xs font-bold group-hover:bg-[#143325] transition-colors">
             P
           </div>
-          <span className="font-extrabold text-sm uppercase tracking-widest text-stone-900">
+          <span className="font-bold text-sm tracking-tight text-stone-900">
             PlaceIQ
           </span>
         </Link>
-        <Link
-          to="/dashboard"
-          className="px-5 py-2.5 rounded-full border border-stone-300 hover:border-stone-900 text-stone-800 text-xs font-bold uppercase tracking-widest flex items-center gap-2 transition-all"
-        >
-          <span>Placement Dashboard</span>
-          <div className="w-5 h-5 rounded-full border border-stone-400 flex items-center justify-center text-[10px]">
-            ↗
-          </div>
+        <Link to="/dashboard">
+          <Button variant="secondary" size="sm" rightIcon={<span>↗</span>}>
+            Placement Dashboard
+          </Button>
         </Link>
       </div>
 
       {/* Main Login Card */}
       <motion.div
-        className="max-w-md w-full mx-auto bg-white rounded-[36px] p-8 md:p-12 border border-stone-200 shadow-sm my-12"
-        initial={{ opacity: 0, y: 25 }}
+        className="max-w-md w-full mx-auto my-10"
+        initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.4 }}
       >
-        <div className="text-center mb-8">
-          <span className="inline-block px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-widest mb-3">
-            Bhagwan Parshuram Institute of Technology (BPIT)
-          </span>
-          <h1 className="text-3xl font-extrabold text-stone-900 tracking-tight">
-            Sign In to BPIT PlaceIQ
-          </h1>
-          <p className="text-stone-500 font-semibold text-xs uppercase tracking-wider mt-2">
-            Use your college email (@bpitindia.edu.in) or demo account
-          </p>
-        </div>
-
-        {error && (
-          <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-2">
-              College Email / Account Email
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              placeholder="e.g. name@college.edu"
-              className="w-full px-5 py-3.5 rounded-2xl bg-[#FAF6F0] border border-stone-200 text-stone-900 text-xs font-bold outline-none focus:border-emerald-500 transition-colors"
-            />
+        <Card className="p-6 sm:p-9">
+          <div className="text-center mb-7">
+            <Badge variant="verified" dot size="sm" className="mb-3">
+              Bhagwan Parshuram Institute of Technology
+            </Badge>
+            <h1 className="text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight">
+              Sign In to BPIT PlaceIQ
+            </h1>
+            <p className="text-stone-500 text-xs mt-2 leading-relaxed">
+              Use your college credentials or assigned demo account
+            </p>
           </div>
 
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-stone-700">
-                Password
-              </label>
-              <span className="text-[10px] text-stone-500">Contact your TnP Cell for account help</span>
+          {error && (
+            <div
+              role="alert"
+              className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold"
+            >
+              {error}
             </div>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              placeholder="••••••••"
-              className="w-full px-5 py-3.5 rounded-2xl bg-[#FAF6F0] border border-stone-200 text-stone-900 text-xs font-bold outline-none focus:border-emerald-500 transition-colors"
-            />
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
+                College Email / Account Email
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                placeholder="e.g. name@placeiq.edu"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-[11px] font-semibold uppercase tracking-wider text-stone-600">
+                  Password
+                </label>
+                <span className="text-[11px] text-stone-400">
+                  Contact TnP Cell for access
+                </span>
+              </div>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                placeholder="••••••••"
+                className={inputClass}
+              />
+            </div>
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              loading={loading}
+              className="w-full mt-2"
+              rightIcon={!loading ? <span>→</span> : null}
+            >
+              {loading ? "Verifying Session..." : "Enter Portal"}
+            </Button>
+          </form>
+
+          <div className="mt-6 pt-5 border-t border-[#EFE7DA] text-center">
+            <p className="text-[11px] font-medium text-stone-500">
+              Auth Status:{" "}
+              <span className="text-[#1B4332] font-semibold">
+                Supabase Session &amp; RBAC Protected
+              </span>
+            </p>
           </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-4 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold uppercase tracking-widest shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
-          >
-            {loading ? "Verifying Session..." : "Enter Portal →"}
-          </button>
-        </form>
-
-        <div className="mt-8 pt-6 border-t border-stone-100 text-center">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
-            Auth Status: <span className="text-emerald-600 font-extrabold">Supabase authentication</span>
-          </p>
-        </div>
+        </Card>
       </motion.div>
 
       {/* Footer */}
-      <div className="text-center text-xs font-bold uppercase tracking-wider text-stone-500">
+      <div className="text-center text-xs font-medium text-stone-500">
         BPIT PlaceIQ · Bhagwan Parshuram Institute of Technology Training &amp; Placement Cell
       </div>
     </div>

@@ -1,26 +1,40 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ["./index.html", "./src/**/*.{js,jsx}"],
-  darkMode: "class",
+  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       fontFamily: {
-        sans:    ['"Geist"', "Inter", "system-ui", "sans-serif"],
-        display: ['"Space Grotesk"', '"Geist"', "system-ui", "sans-serif"],
-        mono:    ['"Geist Mono"', '"JetBrains Mono"', "ui-monospace", "monospace"],
-        serif:   ['"Playfair Display"', "Georgia", "serif"],
+        sans: ['"Geist"', "system-ui", "-apple-system", "sans-serif"],
+        display: ['"Geist"', '"Space Grotesk"', "system-ui", "sans-serif"],
+        mono: ['"Geist Mono"', "ui-monospace", "monospace"],
+        serif: ['"Playfair Display"', "Georgia", "serif"],
       },
       colors: {
-        accent: {
-          50:  "#eff6ff", 100: "#dbeafe", 200: "#bfdbfe", 300: "#93c5fd",
-          400: "#60a5fa", 500: "#3b82f6", 600: "#2563eb", 700: "#1d4ed8",
-          800: "#1e40af", 900: "#1e3a8a", 950: "#172554",
+        skin: {
+          DEFAULT: "#FAF6F0",
+          elevated: "#FFFDF9",
+          tinted: "#F3ECE1",
+          border: "#E7DFD3",
         },
-      },
-      transitionDuration: {
-        DEFAULT: "150ms",
-        fast:    "100ms",
-        normal:  "200ms",
+        forest: {
+          DEFAULT: "#1B4332",
+          hover: "#143325",
+          soft: "#E7F0EA",
+          border: "#BBD4C3",
+        },
+        accent: {
+          50: "#ecfdf5",
+          100: "#d1fae5",
+          200: "#a7f3d0",
+          300: "#6ee7b7",
+          400: "#34d399",
+          500: "#10b981",
+          600: "#059669",
+          700: "#047857",
+          800: "#065f46",
+          900: "#1B4332",
+          950: "#0f291e",
+        },
       },
     },
   },

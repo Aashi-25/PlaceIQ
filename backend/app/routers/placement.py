@@ -25,6 +25,7 @@ from app.services.diagnosis import student_dict, company_catalog, diagnosis, UNA
 from app.services.eligibility import evaluate, lockout
 from app.services.verification.project_verifier import auto_verify_project
 from app.services.pdf.dossier_generator import build_dossier_pdf
+from app.services.reports.dossier_docx import docx_attachment_response
 from app.services.readiness.interview_readiness import compute_interview_readiness
 from app.services.notifications.email_service import (
     notify_action_plan_assigned,
@@ -73,6 +74,12 @@ def student(student_id: UUID, db: Session = Depends(get_db), user=Depends(get_cu
 @router.get("/students/{student_id}/diagnosis")
 def student_diagnosis(student_id: UUID, db: Session = Depends(get_db), user=Depends(get_current_user)):
     return diagnosis(db, owned_student(db, student_id, user))
+
+
+@router.get("/students/{student_id}/dossier/docx")
+def student_dossier_docx(student_id: UUID, db: Session = Depends(get_db), user=Depends(get_current_user)):
+    """Authorized student (own record) or staff downloads BPIT-formatted DOCX dossier."""
+    return docx_attachment_response(db, owned_student(db, student_id, user))
 
 
 @router.get("/students/{student_id}/{section}")
@@ -406,6 +413,15 @@ def tpc_export_pdf(student_id: UUID, db: Session = Depends(get_db), user=Depends
             "Access-Control-Expose-Headers": "Content-Disposition",
         },
     )
+
+
+@router.get("/tpc/students/{student_id}/export-docx")
+def tpc_export_docx(student_id: UUID, db: Session = Depends(get_db), user=Depends(staff)):
+    """TPC/Mentor/Admin downloads a student's Placement Readiness Dossier DOCX."""
+    student = db.get(Student, student_id)
+    if student is None:
+        raise HTTPException(404, "Student not found")
+    return docx_attachment_response(db, student)
 
 
 @router.put("/tpc/students/{student_id}/projects/{project_id}/verification")

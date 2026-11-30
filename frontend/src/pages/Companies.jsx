@@ -19,6 +19,7 @@ import {
   useResource,
   inputClass,
 } from "../components/Placement";
+import { Badge, Button } from "../components/ui";
 import { TabSelector, SpringHoverCard, RollingNumber } from "../components/motion";
 import { useAuth } from "../context/AuthContext";
 
@@ -217,20 +218,20 @@ export default function Companies() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <PageTitle
-          title="Company Intelligence"
-          subtitle="Evaluate active cutoff policies, cohort eligibility bottlenecks, and historical visit criteria snapshots across recruiters."
-        />
-        {profile?.role === "ADMIN" && (
-          <Link
-            to="/admin"
-            className="px-5 py-2.5 rounded-full bg-stone-900 text-white text-xs font-bold uppercase tracking-wider hover:bg-emerald-700 transition-colors"
-          >
-            Manage criteria in Admin →
-          </Link>
-        )}
-      </div>
+      <PageTitle
+        title="Company Intelligence"
+        eyebrow="Recruiter Policies & Lockouts"
+        subtitle="Evaluate active cutoff policies, cohort eligibility bottlenecks, and historical visit criteria snapshots across recruiters."
+        action={
+          profile?.role === "ADMIN" && (
+            <Link to="/admin">
+              <Button variant="primary" size="md">
+                Manage criteria in Admin →
+              </Button>
+            </Link>
+          )
+        }
+      />
 
       {/* Search & Filter Controls */}
       <Card>
@@ -241,10 +242,12 @@ export default function Companies() {
               activeTab={track}
               onChange={setTrack}
               layoutId="companyTrackFilter"
+              activeColor="bg-[#1B4332] text-[#FAF6F0]"
             />
             {hasActiveFilters && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   setSearch("");
                   setTrack("ALL");
@@ -252,10 +255,10 @@ export default function Companies() {
                   setCriteriaFilter("ALL");
                   setBatch("");
                 }}
-                className="text-xs font-bold text-emerald-700 hover:text-emerald-900 uppercase tracking-wider"
+                className="text-[#1B4332]"
               >
                 Reset filters
-              </button>
+              </Button>
             )}
           </div>
 
@@ -458,22 +461,19 @@ export default function Companies() {
                       <div className="flex flex-wrap items-start justify-between gap-4">
                         <div>
                           <div className="flex flex-wrap items-center gap-2.5">
-                            <h3 className="text-lg font-extrabold text-stone-900 tracking-tight">
+                            <h3 className="text-lg font-bold text-stone-900 tracking-tight">
                               {c.company_name}
                             </h3>
-                            <span
-                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${
-                                c.company_track === "PRODUCT"
-                                  ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-                                  : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              }`}
+                            <Badge
+                              variant={c.company_track === "PRODUCT" ? "verified" : "neutral"}
+                              size="sm"
                             >
                               {c.company_track}
-                            </span>
+                            </Badge>
                             {c.snapshot_differs && (
-                              <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-extrabold uppercase tracking-wider">
+                              <Badge variant="warning" dot size="sm">
                                 Snapshot drift detected
-                              </span>
+                              </Badge>
                             )}
                           </div>
                           <p className="text-sm text-stone-600 font-medium mt-0.5">
@@ -483,12 +483,12 @@ export default function Companies() {
 
                         <div className="flex items-center gap-3">
                           <div className="text-right">
-                            <p className="text-xs font-mono font-extrabold text-emerald-700">
+                            <p className="text-xs font-mono tabular-nums font-bold text-[#1B4332]">
                               <RollingNumber value={c.eligible_count} /> eligible
                               <span className="text-stone-400 mx-1.5">/</span>
                               <span className="text-amber-700">{c.blocked_count} blocked</span>
                             </p>
-                            <p className="text-[11px] text-stone-500">
+                            <p className="text-[11px] font-mono tabular-nums text-stone-500">
                               {c.eligible_pct != null
                                 ? `${c.eligible_pct}% of ${total} students`
                                 : "No students in cohort"}

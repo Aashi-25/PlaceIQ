@@ -1,9 +1,6 @@
 import { motion } from "framer-motion";
+import { Badge, Button, Card } from "./ui";
 
-/**
- * ReadinessCard — displays a readiness score with label, status, and breakdown link.
- * score can be null (not available), a number 0-100, or "N/A".
- */
 export default function ReadinessCard({
   label,
   score,
@@ -14,6 +11,8 @@ export default function ReadinessCard({
   detail,
   onViewBreakdown,
   actionText,
+  modelName,
+  modelVersion,
   className = "",
 }) {
   const cov = evidenceCoverage ?? evidence_coverage;
@@ -21,102 +20,130 @@ export default function ReadinessCard({
   const isPartial = status === "PARTIAL";
   const isUnavailable = status === "UNAVAILABLE" || (displayScore == null && !isPartial);
 
-  const colorKey = displayScore == null ? "stone" :
-    displayScore >= 70 ? "emerald" :
-    displayScore >= 40 ? "amber" : "rose";
+  const tone =
+    displayScore == null
+      ? { bar: "bg-stone-300", text: "text-stone-400" }
+      : displayScore >= 70
+        ? { bar: "bg-emerald-600", text: "text-[#1B4332]" }
+        : displayScore >= 45
+          ? { bar: "bg-amber-500", text: "text-amber-700" }
+          : { bar: "bg-rose-500", text: "text-rose-700" };
 
-  const colorClasses = {
-    emerald: "text-emerald-600",
-    amber: "text-amber-600",
-    rose: "text-rose-600",
-    stone: "text-stone-600",
-  };
+  const statusMeta =
+    status === "MODEL"
+      ? { variant: "verified", text: "Institutional ML" }
+      : status === "DEMO_MODEL"
+        ? { variant: "demo", text: "DEMO_MODEL" }
+        : status === "PARTIAL"
+          ? { variant: "warning", text: "Partial Evidence" }
+          : status === "HEURISTIC"
+            ? { variant: "neutral", text: "Readiness Indicator" }
+            : status === "UNAVAILABLE"
+              ? { variant: "neutral", text: "Awaiting Data" }
+              : null;
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className={`bg-white rounded-[28px] p-6 border border-stone-200 shadow-sm flex flex-col justify-between h-full ${className}`}
+      transition={{ duration: 0.22 }}
+      className="h-full"
     >
-      <div>
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs uppercase tracking-wider font-bold text-stone-500">{label}</p>
-          {status === "MODEL" ? (
-            <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-[9px] font-extrabold uppercase tracking-wider text-indigo-700 border border-indigo-200/80">
-              Institutional Model
+      <Card
+        variant={onViewBreakdown && displayScore != null ? "interactive" : "default"}
+        className={`flex flex-col justify-between h-full ${className}`}
+      >
+        <div>
+          <div className="flex items-start justify-between gap-2 mb-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 leading-snug">
+              {label}
             </span>
-          ) : status === "DEMO_MODEL" ? (
-            <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-[9px] font-extrabold uppercase tracking-wider text-indigo-700 border border-indigo-200/80">
-              Calibrated AI Model
-            </span>
-          ) : isPartial ? (
-            <span className="px-2 py-0.5 rounded-full bg-amber-50 text-[9px] font-extrabold uppercase tracking-wider text-amber-700 border border-amber-200/80">
-              Partial Evidence
-            </span>
-          ) : status === "HEURISTIC" ? (
-            <span className="px-2 py-0.5 rounded-full bg-stone-100 text-[9px] font-bold uppercase tracking-wider text-stone-500">
-              Readiness Indicator
-            </span>
-          ) : isUnavailable ? (
-            <span className="px-2 py-0.5 rounded-full bg-stone-100 text-[9px] font-bold uppercase tracking-wider text-stone-400">
-              No Evidence
-            </span>
-          ) : null}
-        </div>
+            {statusMeta && (
+              <Badge variant={statusMeta.variant} dot size="sm">
+                {statusMeta.text}
+              </Badge>
+            )}
+          </div>
 
-        <div className="mt-3">
-          {displayScore != null ? (
-            <div className="flex items-end gap-2">
-              <span className={`text-4xl font-extrabold font-mono ${colorClasses[colorKey]}`}>
-                {displayScore}
-              </span>
-              <span className="text-stone-400 text-sm font-bold mb-1">/ 100</span>
-              {isPartial && (
-                <span className="text-[10px] font-bold text-amber-600 mb-1.5 uppercase tracking-wider bg-amber-50 px-1.5 py-0.5 rounded">
-                  Partial
-                </span>
-              )}
+          {modelName && (
+            <p className="text-[11px] font-mono tabular-nums text-stone-500 mb-2 truncate">
+              {modelName}
+              {modelVersion ? ` · ${modelVersion}` : ""}
+            </p>
+          )}
+
+          {isUnavailable ? (
+            <div className="py-1.5">
+              <p className="text-xl font-bold tracking-tight text-stone-400 font-mono">
+                Unavailable
+              </p>
+              <p className="text-xs text-stone-500 mt-1.5 leading-relaxed">
+                {detail || "Insufficient synced evidence to evaluate this track."}
+              </p>
             </div>
           ) : (
-            <p className="text-base font-bold text-stone-400 mt-1">Not available yet</p>
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className={`text-3xl sm:text-4xl font-bold tracking-tight font-mono tabular-nums ${tone.text}`}>
+                  {displayScore != null ? displayScore : "—"}
+                </span>
+                <span className="text-xs font-semibold font-mono tabular-nums text-stone-400">
+                  {status === "MODEL" || status === "DEMO_MODEL" ? "%" : "/ 100"}
+                </span>
+              </div>
+
+              {isPartial && (
+                <p className="text-[11px] font-semibold text-amber-800 mt-1.5">
+                  Limited evidence coverage — provisional estimate
+                </p>
+              )}
+
+              {detail && (
+                <p className="text-xs text-stone-600 mt-2 leading-relaxed">
+                  {detail}
+                </p>
+              )}
+            </div>
           )}
         </div>
 
-        {/* Evidence coverage metric */}
-        {cov != null && (
-          <div className="mt-3 pt-2.5 border-t border-stone-100">
-            <div className="flex items-center justify-between text-[10px] font-bold text-stone-500 mb-1">
-              <span className="uppercase tracking-wider">Evidence coverage</span>
-              <span className="font-mono text-stone-800">{Math.round(cov)}%</span>
-            </div>
-            <div className="w-full bg-stone-100 h-1.5 rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  cov >= 60 ? "bg-emerald-500" : cov >= 30 ? "bg-amber-500" : "bg-rose-400"
-                }`}
-                style={{ width: `${Math.min(100, Math.max(4, cov))}%` }}
-              />
-            </div>
+        {(cov != null || confidence || (onViewBreakdown && displayScore != null)) && (
+          <div className="mt-4 pt-3.5 border-t border-[#EFE7DA] space-y-2.5">
+            {(cov != null || confidence) && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-stone-500 font-medium">Evidence coverage</span>
+                  <span className="font-mono tabular-nums font-semibold text-stone-700">
+                    {cov ?? 0}%
+                    {confidence ? ` · ${confidence}` : ""}
+                  </span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-[#EFE7DA] overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${tone.bar}`}
+                    style={{ width: `${Math.min(100, Math.max(0, cov ?? 0))}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {onViewBreakdown && displayScore != null && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onViewBreakdown}
+                className="w-full justify-between px-2.5 text-[#1B4332]"
+                rightIcon={<span>→</span>}
+              >
+                {actionText ||
+                  (status === "MODEL" || status === "DEMO_MODEL"
+                    ? "Why this estimate?"
+                    : "View breakdown")}
+              </Button>
+            )}
           </div>
         )}
-
-        {confidence && (
-          <p className="text-[10px] uppercase tracking-wider font-bold text-stone-400 mt-2">
-            Confidence: <span className={confidence === "HIGH" ? "text-emerald-700" : confidence === "MEDIUM" ? "text-amber-700" : "text-stone-500"}>{confidence}</span>
-          </p>
-        )}
-
-        {detail && <p className="text-xs text-stone-500 mt-2 leading-relaxed">{detail}</p>}
-      </div>
-
-      {onViewBreakdown && displayScore != null && (
-        <button
-          onClick={onViewBreakdown}
-          className="mt-3 text-xs font-bold text-emerald-700 hover:text-emerald-900 transition-colors text-left"
-        >
-          {actionText || (status === "MODEL" || status === "DEMO_MODEL" ? "Why this estimate? →" : "View breakdown →")}
-        </button>
-      )}
+      </Card>
     </motion.div>
   );
 }

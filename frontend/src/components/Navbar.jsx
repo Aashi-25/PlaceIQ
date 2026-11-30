@@ -1,15 +1,26 @@
-/**
- * Navbar.jsx – Hope Rise Warm Editorial Responsive Navbar
- */
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { Badge, Button } from "./ui";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
-/** Bell icon that shows SMTP status (active = emerald glow, else muted). */
+function getRouteMeta(pathname) {
+  if (pathname.startsWith("/student/dashboard")) return { section: "Student", title: "Placement Readiness" };
+  if (pathname.startsWith("/student/eligibility")) return { section: "Student", title: "My Eligibility" };
+  if (pathname.startsWith("/student/companies")) return { section: "Student", title: "Campus Drives (POD)" };
+  if (pathname.startsWith("/student/profile")) return { section: "Student", title: "Skill & Evidence Profile" };
+  if (pathname.startsWith("/student/actions")) return { section: "Student", title: "Action Plan" };
+  if (pathname.startsWith("/students/")) return { section: "TPC Workspace", title: "Candidate Diagnostic" };
+  if (pathname.startsWith("/companies")) return { section: "TPC Workspace", title: "Company Opportunities" };
+  if (pathname.startsWith("/upload")) return { section: "TPC Workspace", title: "Placement Data Imports" };
+  if (pathname.startsWith("/interventions")) return { section: "TPC Workspace", title: "Readiness Action Plans" };
+  if (pathname.startsWith("/admin")) return { section: "System", title: "Administration" };
+  return { section: "TPC Workspace", title: "Cohort Overview" };
+}
+
 function NotificationBell() {
-  const [smtpEnabled, setSmtpEnabled] = useState(null); // null = loading
+  const [smtpEnabled, setSmtpEnabled] = useState(null);
 
   useEffect(() => {
     fetch(`${API}/api/health/notifications`)
@@ -23,10 +34,11 @@ function NotificationBell() {
   return (
     <div className="relative group">
       <button
-        className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors shrink-0 ${
+        type="button"
+        className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors shrink-0 ${
           smtpEnabled
-            ? "border-emerald-400 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-            : "border-stone-300 text-stone-400 hover:bg-stone-100 hover:text-stone-600"
+            ? "border-[#BBD4C3] bg-[#E7F0EA] text-[#1B4332] hover:bg-[#D7E8DD]"
+            : "border-[#DDD3C4] bg-[#FFFDF9] text-stone-500 hover:bg-[#F3ECE1] hover:text-stone-800"
         }`}
         title={
           smtpEnabled
@@ -35,23 +47,22 @@ function NotificationBell() {
         }
         aria-label="Email notification status"
       >
-        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
-            strokeWidth={2}
+            strokeWidth={1.85}
             d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
           />
         </svg>
         {smtpEnabled && (
-          <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-emerald-500 rounded-full border border-white" />
+          <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-emerald-500 rounded-full border border-[#FAF6F0]" />
         )}
       </button>
-      {/* Hover tooltip */}
-      <div className="absolute right-0 top-9 w-48 bg-stone-900 text-white text-[10px] rounded-lg px-3 py-2 shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 leading-snug">
+      <div className="absolute right-0 top-11 w-52 bg-stone-900 text-[#FAF6F0] text-[11px] rounded-xl px-3 py-2 shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 leading-snug">
         {smtpEnabled
-          ? "📧 SMTP active — real emails will be sent."
-          : "📭 Simulation mode — emails are logged only."}
+          ? "SMTP active — scheduled & intervention emails will send."
+          : "Simulation mode — notifications are logged locally."}
       </div>
     </div>
   );
@@ -59,75 +70,132 @@ function NotificationBell() {
 
 export default function Navbar({ onToggleSidebar, isSidebarOpen }) {
   const { user, role, signOut } = useAuth();
+  const { pathname } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  const meta = getRouteMeta(pathname);
+  const isStaff = role && role !== "STUDENT";
+
+  useEffect(() => {
+    const onOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, []);
 
   return (
-    <header className="h-16 bg-[#FAF6F0]/90 backdrop-blur-md border-b border-stone-200/80 px-3 sm:px-6 md:px-8 flex items-center justify-between sticky top-0 z-20">
-      <div className="flex items-center gap-2.5 sm:gap-4">
-        {/* Universal Sidebar Hamburger Toggle Button */}
+    <header className="h-16 bg-[#FAF6F0]/88 backdrop-blur-md border-b border-[#E7DFD3] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sticky top-0 z-20">
+      <div className="flex items-center gap-3 min-w-0">
         <button
+          type="button"
           onClick={onToggleSidebar}
-          className="p-2 sm:p-2.5 rounded-full border border-stone-300 text-stone-700 hover:bg-stone-200/70 hover:text-stone-900 transition-all flex items-center justify-center shrink-0 shadow-2xs active:scale-95"
+          className="w-9 h-9 rounded-xl border border-[#DDD3C4] bg-[#FFFDF9] text-stone-700 hover:bg-[#F3ECE1] hover:text-stone-900 transition-all flex items-center justify-center shrink-0 active:scale-95"
           title={isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
           aria-label="Toggle navigation"
           aria-expanded={isSidebarOpen}
         >
-          <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
 
-        {/* Compact logo shown when sidebar is collapsed on desktop */}
-        {!isSidebarOpen && (
-          <Link to="/" className="hidden md:flex items-center gap-2 mr-2 group">
-            <div className="w-6 h-6 bg-stone-900 text-white rounded-full flex items-center justify-center text-[10px] font-bold group-hover:bg-emerald-600 transition-colors">
-              B
-            </div>
-            <span className="font-extrabold text-xs text-stone-900 uppercase tracking-widest">
-              BPIT PlaceIQ
-            </span>
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-stone-400">
+            <span className="truncate">{meta.section}</span>
+            <span>/</span>
+          </div>
+          <p className="text-sm sm:text-base font-semibold tracking-tight text-stone-900 truncate leading-tight">
+            {meta.title}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {isStaff && !pathname.startsWith("/upload") && (
+          <Link to="/upload" className="hidden md:block">
+            <Button variant="secondary" size="sm">
+              Import CSV
+            </Button>
           </Link>
         )}
 
-        <span className="hidden lg:inline text-xs font-bold uppercase tracking-widest text-stone-500">
-          BPIT T&P Cell
-        </span>
-        <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">
-          Bhagwan Parshuram Institute of Technology
-        </span>
-      </div>
+        {role === "STUDENT" && !pathname.startsWith("/student/profile") && (
+          <Link to="/student/profile" className="hidden md:block">
+            <Button variant="secondary" size="sm">
+              Sync Handles
+            </Button>
+          </Link>
+        )}
 
-      <div className="flex items-center gap-2.5 sm:gap-4">
-        {/* Email Notification Status Bell */}
         <NotificationBell />
 
-        {/* User Pill */}
-        <div className="flex items-center gap-2 sm:gap-3 bg-white px-2.5 sm:px-3.5 py-1.5 rounded-full border border-stone-200 shadow-xs">
-          <div className="w-6 h-6 bg-stone-900 text-white rounded-full flex items-center justify-center text-[10px] font-bold shrink-0">
-            {user?.email?.[0]?.toUpperCase() || "A"}
-          </div>
-          <div className="hidden sm:block">
-            <p className="text-xs font-bold text-stone-900 leading-none">{user?.email}</p>
-            <p className="text-[10px] text-stone-400 font-semibold uppercase tracking-wider mt-0.5">{role}</p>
-          </div>
+        <div className="relative" ref={menuRef}>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            className="flex items-center gap-2.5 bg-[#FFFDF9] hover:bg-[#F3ECE1]/60 px-2.5 sm:px-3 py-1.5 rounded-xl border border-[#E7DFD3] transition-colors cursor-pointer"
+            aria-expanded={menuOpen}
+            aria-label="Profile menu"
+          >
+            <div className="w-7 h-7 bg-[#1B4332] text-[#FAF6F0] rounded-lg flex items-center justify-center text-xs font-semibold shrink-0">
+              {user?.email?.[0]?.toUpperCase() || "P"}
+            </div>
+            <div className="hidden sm:block text-left">
+              <p className="text-xs font-semibold text-stone-900 leading-none max-w-[160px] truncate">
+                {user?.email}
+              </p>
+              <p className="text-[10px] text-stone-500 font-medium uppercase tracking-wider mt-0.5">
+                {role}
+              </p>
+            </div>
+            <svg
+              className={`w-3.5 h-3.5 text-stone-400 transition-transform ${menuOpen ? "rotate-180" : ""}`}
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          {menuOpen && (
+            <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-[#FFFDF9] border border-[#E7DFD3] shadow-lg p-2 z-50 space-y-1">
+              <div className="px-3 py-2 border-b border-[#EFE7DA]">
+                <p className="text-xs font-semibold text-stone-900 truncate">{user?.email}</p>
+                <div className="mt-1.5">
+                  <Badge variant="verified" dot size="sm">
+                    {role}
+                  </Badge>
+                </div>
+              </div>
+              <Link
+                to="/"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-stone-700 hover:bg-[#F3ECE1] hover:text-stone-900 transition-colors"
+              >
+                <span>Landing Page</span>
+                <span className="text-stone-400">↗</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  signOut();
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-rose-700 hover:bg-rose-50 transition-colors text-left"
+              >
+                <span>Sign Out</span>
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+              </button>
+            </div>
+          )}
         </div>
-
-        <Link
-          to="/"
-          className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-stone-600 hover:text-stone-900 transition-colors whitespace-nowrap"
-        >
-          <span className="hidden sm:inline">Landing Page ↗</span>
-          <span className="sm:hidden">Landing ↗</span>
-        </Link>
-
-        <button
-          onClick={signOut}
-          className="w-8 h-8 rounded-full border border-stone-300 flex items-center justify-center text-stone-500 hover:bg-stone-200/50 hover:text-stone-900 transition-colors shrink-0"
-          title="Sign out"
-        >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-          </svg>
-        </button>
       </div>
     </header>
   );

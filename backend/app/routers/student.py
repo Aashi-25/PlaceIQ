@@ -36,6 +36,7 @@ from app.services.explainability.shap_service import explain_oa_prediction
 from app.services.counterfactual.counterfactual_engine import generate_counterfactuals
 from app.services.verification.project_verifier import auto_verify_project
 from app.services.pdf.dossier_generator import build_dossier_pdf
+from app.services.reports.dossier_docx import docx_attachment_response
 
 router = APIRouter(prefix="/api/student", tags=["Student portal"])
 
@@ -77,6 +78,12 @@ def export_pdf(student=Depends(linked_student), db: Session = Depends(get_db)):
             "Access-Control-Expose-Headers": "Content-Disposition",
         },
     )
+
+
+@router.get("/export-docx")
+def export_docx(student=Depends(linked_student), db: Session = Depends(get_db)):
+    """Generate and download personal Placement Readiness Dossier DOCX."""
+    return docx_attachment_response(db, student)
 
 
 @router.get("/dashboard")

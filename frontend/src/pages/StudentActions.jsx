@@ -1,57 +1,119 @@
 import { Link } from "react-router-dom";
 import { Card, PageTitle, State, useResource } from "../components/Placement";
+import { Badge, Button, EmptyState } from "../components/ui";
 
 export default function StudentActions() {
   const { data, loading, error } = useResource("/api/student/actions");
 
+  const recommendations = data?.recommendations || [];
+  const actions = data?.actions || [];
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <PageTitle
-        title="My action plan"
-        subtitle="Practical next steps based on your current evidence, eligibility, and readiness indicators."
+        title="Your Action Plan"
+        eyebrow="Remediation & TPC Support"
+        subtitle="Practical, prioritized steps inferred from eligibility restrictions and coordinator reviews."
+        action={
+          <Link to="/student/profile">
+            <Button variant="secondary" size="sm">
+              Update Coding Profile →
+            </Button>
+          </Link>
+        }
       />
+
       <State loading={loading} error={error} />
+
       {data && (
-        <Card>
-          {data.length > 0 ? (
-            <div className="space-y-1">
-              {data.map((a, i) => (
-                <div key={a.factor || i} className="border-b border-stone-100 py-4">
-                  <div className="flex items-center gap-3 mb-1">
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                      a.priority === "HIGH"
-                        ? "bg-rose-100 text-rose-700"
-                        : a.priority === "MEDIUM"
-                          ? "bg-amber-100 text-amber-700"
-                          : "bg-stone-100 text-stone-600"
-                    }`}>
-                      {a.priority} priority
-                    </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
-                      {(a.factor || "").replaceAll("_", " ")}
-                    </span>
-                  </div>
-                  <p className="text-sm">{a.message}</p>
-                  {a.additional_companies > 0 && (
-                    <p className="text-xs text-emerald-700 font-bold mt-1">
-                      Could unlock {a.additional_companies} additional opportunities
+        <div className="grid lg:grid-cols-2 gap-6 items-start">
+          <Card
+            title="Policy & Skill Remediation Priorities"
+            subtitle="Automated actions derived from company eligibility locks and assessment evidence."
+            action={
+              <Badge variant="neutral" size="sm" className="font-mono tabular-nums">
+                {recommendations.length} items
+              </Badge>
+            }
+          >
+            {recommendations.length ? (
+              <div className="space-y-3">
+                {recommendations.map((a, idx) => {
+                  const isHigh = String(a.priority).toUpperCase() === "HIGH";
+                  return (
+                    <div
+                      key={a.factor || idx}
+                      className="rounded-xl border border-[#E7DFD3] bg-[#FAF6F0] p-4 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-stone-900 capitalize">
+                          {a.factor ? a.factor.replaceAll("_", " ") : `Recommendation #${idx + 1}`}
+                        </span>
+                        <Badge variant={isHigh ? "blocked" : "warning"} dot size="sm">
+                          {a.priority || "MEDIUM"} Priority
+                        </Badge>
+                      </div>
+                      <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
+                        {a.message}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <EmptyState
+                title="No immediate policy restrictions"
+                description="Your current record meets policy baselines. Focus on OA readiness and verified project depth."
+              />
+            )}
+          </Card>
+
+          <Card
+            title="TPC Assigned Action Plans"
+            subtitle="Scheduled mentoring sessions, remediation tracks, and follow-ups from Training & Placement staff."
+            action={
+              <Badge variant="verified" size="sm" className="font-mono tabular-nums">
+                {actions.length} assigned
+              </Badge>
+            }
+          >
+            {actions.length ? (
+              <div className="space-y-3">
+                {actions.map((a) => (
+                  <div
+                    key={a.id}
+                    className="rounded-xl border border-[#E7DFD3] bg-[#FAF6F0] p-4 space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <strong className="text-sm font-semibold text-stone-900">
+                        {a.type.replaceAll("_", " ")}
+                      </strong>
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          variant={a.status === "COMPLETED" ? "verified" : "warning"}
+                          size="sm"
+                        >
+                          {a.status}
+                        </Badge>
+                      </div>
+                    </div>
+                    <p className="text-[11px] font-mono tabular-nums text-stone-500">
+                      Scheduled: {a.scheduled_date || "Date pending"}
                     </p>
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-stone-500">No evidence-specific actions available yet. Connect your coding profiles and add projects to receive personalized recommendations.</p>
-          )}
-          <div className="flex gap-4 mt-5">
-            <Link className="text-emerald-700 font-bold text-sm hover:text-emerald-900 transition-colors" to="/student/profile">
-              Update skill profile →
-            </Link>
-            <Link className="text-emerald-700 font-bold text-sm hover:text-emerald-900 transition-colors" to="/student/eligibility">
-              View company eligibility →
-            </Link>
-          </div>
-        </Card>
+                    <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
+                      {a.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                title="No TPC action plans scheduled"
+                description="When coordinators assign targeted remediation workshops or mock interviews, they will appear here."
+              />
+            )}
+          </Card>
+        </div>
       )}
     </div>
   );

@@ -23,6 +23,7 @@ strictly obeying BPIT guidelines and the exact page numbering / footer requireme
   - Single line using right tab stop at 8306 dxa
 """
 
+import io
 import zipfile
 import xml.sax.saxutils as saxutils
 import os
@@ -274,6 +275,15 @@ class DocxBuilder:
         self.doc_xml_parts.append(f"<w:p><w:pPr>{sect_xml}</w:pPr></w:p>")
 
     def save(self, output_path):
+        self._write_zip(output_path)
+
+    def save_to_bytes(self) -> bytes:
+        """Render the complete DOCX archive directly into an in-memory bytes buffer."""
+        buffer = io.BytesIO()
+        self._write_zip(buffer)
+        return buffer.getvalue()
+
+    def _write_zip(self, output):
         body_content = "".join(self.doc_xml_parts)
         
         # Final section is Section 3 (From TOC onward, Arabic numerals starting at 1, footer2 rId3)
@@ -416,7 +426,7 @@ class DocxBuilder:
   </w:p>
 </w:ftr>"""
 
-        with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as z:
+        with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr("[Content_Types].xml", content_types_xml)
             z.writestr("_rels/.rels", rels_xml)
             z.writestr("word/_rels/document.xml.rels", doc_rels_xml)
@@ -425,7 +435,3 @@ class DocxBuilder:
             z.writestr("word/footer1.xml", footer1_xml)
             z.writestr("word/footer2.xml", footer2_xml)
             z.writestr("word/document.xml", doc_xml)
-
-        print(f"File successfully created: {output_path}")
-
-print("DocxBuilder updated successfully.")

@@ -118,13 +118,20 @@ A core requirement of PlaceIQ is never confusing heuristic aggregate indicators 
 - Never invents baseline scores for missing assessments (requires diagnostic assessments before projecting improvements).
 - Bounds actionable simulated increments (+5, +10, +15 max) and computes projected probability delta without guaranteeing job offers.
 
+### 8. Gate 3 Interview Readiness, Evidence Automation & Reporting
+- **Technical Interview Readiness Index**: Located in `backend/app/services/readiness/interview_readiness.py`; evaluates Skill Depth (40%), Verified Evidence Depth (35%), and Engineering Activity (25%) via `/api/student/interview-readiness` and `/api/admin/interview-readiness/batch`.
+- **Automated Project Verification**: `backend/app/services/verification/` checks GitHub repository metadata and live deployment URLs (`AUTO_VERIFIED`).
+- **Official Dossier Exports (PDF & DOCX)**: `backend/app/services/pdf/dossier_generator.py` and `backend/app/services/reports/dossier_docx.py` serve downloadable PDF and BPIT-formatted DOCX dossiers (`/api/student/export-pdf`, `/api/student/export-docx`, `/api/students/{id}/dossier/docx`, and `/api/tpc/students/{id}/export-pdf|export-docx`).
+- **Placement Copilot & Notifications**: Grounded Gemini chatbot (`/api/chatbot/`) and SMTP email notifications (`backend/app/services/notifications/email_service.py`) for project reviews and action plans.
+- **Company Intelligence**: TPC/Admin company analytics (`/api/companies/intelligence`) surfacing cutoff policies, per-company cohort eligibility, primary lockout bottlenecks, and historical `CompanyVisit.criteria_snapshot` drift.
+
 ---
 
 ## Technology Stack
 
-- **Frontend**: React (Vite), Tailwind CSS, Framer Motion, Recharts, Lucide Icons, Axios.
-- **Backend**: FastAPI, SQLAlchemy, PostgreSQL, Pydantic v2, Python-Multipart, Pandas, OpenPyXL.
-- **Machine Learning**: Scikit-Learn (1.5.2), XGBoost (3.4.1), SHAP (0.52.0), Joblib.
+- **Frontend**: React (Vite), Tailwind CSS, Framer Motion, Recharts, Axios.
+- **Backend**: FastAPI, SQLAlchemy, PostgreSQL, Pydantic v2, Python-Multipart, Pandas, OpenPyXL, ReportLab, Google Generative AI.
+- **Machine Learning**: Scikit-Learn (`1.5.2`), XGBoost, SHAP, Joblib.
 - **Auth & Database**: Supabase Auth (JWT role verification: `STUDENT`, `TPC_COORDINATOR`, `MENTOR`, `ADMIN`).
 
 ---
@@ -133,13 +140,15 @@ A core requirement of PlaceIQ is never confusing heuristic aggregate indicators 
 
 ### Backend Configuration
 
-1. In `backend/.env`:
+1. In `backend/.env` (or root `.env` for Docker — see `.env.example`):
 ```dotenv
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=your-anonymous-key
 SUPABASE_SERVICE_KEY=your-service-role-key
 DATABASE_URL=postgresql://postgres:password@host:5432/postgres
 ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
+GEMINI_API_KEY=
+SMTP_ENABLED=false
 ```
 
 2. Install dependencies:
@@ -198,8 +207,9 @@ Copy-Item .env.example .env
 docker compose up --build -d
 ```
 
-3. Run schema migrations inside the backend container (first startup):
+3. Run schema migrations inside the backend container (first startup; if using the fresh local `postgres` container instead of Supabase Postgres, create the `anon` and `authenticated` roles first):
 ```powershell
+docker compose exec postgres psql -U postgres -d placeiq -c "CREATE ROLE anon NOLOGIN;" -c "CREATE ROLE authenticated NOLOGIN;"
 docker compose exec backend python -m app.migrate
 ```
 
@@ -212,7 +222,7 @@ docker compose exec backend python -m app.migrate
 docker compose down
 ```
 
-> **Vercel Frontend Deployment:** [frontend/vercel.json](frontend/vercel.json) configures SPA routing rewrites for Vite deployments on Vercel. Set `VITE_API_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` in your Vercel project environment variables.
+> **Cloud Deployment:** [frontend/vercel.json](frontend/vercel.json) configures SPA routing rewrites for Vite deployments on Vercel (set `VITE_API_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY`). [render.yaml](render.yaml) configures the containerized FastAPI backend service for Render.
 
 ---
 
@@ -224,14 +234,12 @@ cd backend
 pytest tests/ -v
 ```
 
-All 44 unit and integration tests validate:
-- Eligibility rules, Opportunity Lockout, and immutable recommendation logic.
-- Evidence verification workflow and auditable project complexity scoring.
-- Skill assessment ingestion and automatic radar updates.
-- Real OA dataset construction without temporal leakage.
-- Logistic Regression baseline vs XGBoost evaluation with group-aware splitting.
-- SHAP explainability and constrained counterfactual simulations.
-- Student ownership isolation and role-based access control (RBAC).
+The automated test suite validates:
+- Eligibility rules, Opportunity Lockout, company intelligence cohort aggregation, and immutable recommendation logic.
+- Evidence verification workflow, automated GitHub/live URL checks, and auditable project complexity scoring.
+- Skill & mock assessment ingestion (`backend/examples/skill-assessments.csv`, `mock-assessments.csv`) and automatic radar updates.
+- Real OA dataset construction without temporal leakage, Logistic Regression vs. XGBoost evaluation with group-aware splitting, SHAP explainability, and constrained counterfactual simulations.
+- Gate 3 interview readiness, Placement Copilot chatbot, SMTP notification logging, PDF & DOCX dossier exports, student ownership isolation, and RBAC.
 
 Run frontend production build verification:
 ```powershell

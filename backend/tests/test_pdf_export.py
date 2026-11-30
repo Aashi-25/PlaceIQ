@@ -112,3 +112,51 @@ def test_tpc_export_pdf_endpoint(db, test_student):
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "application/pdf"
     assert resp.content.startswith(b"%PDF")
+
+
+def test_build_dossier_docx_and_endpoints(db, test_student):
+    import io
+    import zipfile
+    from app.services.reports.dossier_docx import build_dossier_docx, DOCX_MIME
+
+    docx_bytes = build_dossier_docx(db, test_student)
+    assert isinstance(docx_bytes, bytes)
+    assert docx_bytes.startswith(b"PK")
+    with zipfile.ZipFile(io.BytesIO(docx_bytes)) as archive:
+        names = set(archive.namelist())
+        assert "word/document.xml" in names
+        assert "word/footer0.xml" in names
+        assert "word/footer1.xml" in names
+        assert "word/footer2.xml" in names
+        doc_xml = archive.read("word/document.xml").decode("utf-8")
+        assert "Ananya Verma" in doc_xml
+
+    identity = {"id": str(uuid4()), "email": "ananya@placeiq.edu", "role": "STUDENT", "student_id": str(test_student.id)}
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_current_user] = lambda: identity
+    try:
+        client = TestClient(app)
+        own = client.get("/api/student/export-docx")
+        assert own.status_code == 200
+        assert own.headers["content-type"] == DOCX_MIME
+        assert own.content.startswith(b"PK")
+
+        shared_own = client.get(f"/api/students/{test_student.id}/dossier/docx")
+        assert shared_own.status_code == 200
+        assert shared_own.content.startswith(b"PK")
+
+        other = client.get(f"/api/students/{uuid4()}/dossier/docx")
+        assert other.status_code == 403
+        assert client.get(f"/api/tpc/students/{test_student.id}/export-docx").status_code == 403
+
+        identity.update(role="TPC_COORDINATOR", student_id=None)
+        staff_res = client.get(f"/api/tpc/students/{test_student.id}/export-docx")
+        assert staff_res.status_code == 200
+        assert staff_res.headers["content-type"] == DOCX_MIME
+        assert staff_res.content.startswith(b"PK")
+
+        staff_shared = client.get(f"/api/students/{test_student.id}/dossier/docx")
+        assert staff_shared.status_code == 200
+        assert staff_shared.content.startswith(b"PK")
+    finally:
+        app.dependency_overrides.clear()

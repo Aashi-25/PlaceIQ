@@ -104,29 +104,29 @@ export default function RadarSkillChart({
       : null;
 
   return (
-    <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-xs space-y-6">
+    <div className="rounded-2xl bg-[#FFFDF9] p-5 sm:p-6 border border-[#E7DFD3] shadow-[0_1px_2px_rgba(28,25,23,0.04)] space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-100 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EFE7DA] pb-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            <h3 className="font-extrabold text-base sm:text-lg text-stone-900 tracking-tight">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+            <h3 className="font-semibold text-base sm:text-lg text-stone-900 tracking-tight">
               {title}
             </h3>
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold uppercase tracking-wider border border-emerald-200/60">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#E7F0EA] text-[#143325] text-[10px] font-semibold uppercase tracking-wider border border-[#BBD4C3]">
               Interactive Web
             </span>
           </div>
-          <p className="text-xs text-stone-500 mt-1 max-w-xl">{subtitle}</p>
+          <p className="text-xs text-stone-500 mt-1 max-w-xl leading-relaxed">{subtitle}</p>
         </div>
 
         {/* Global Average Pill & Evidence Count */}
-        <div className="flex items-center gap-3 bg-[#FAF6F0] px-4 py-2 rounded-2xl border border-stone-200/80 self-start sm:self-auto">
+        <div className="flex items-center gap-3 bg-[#FAF6F0] px-4 py-2 rounded-xl border border-[#E7DFD3] self-start sm:self-auto">
           <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
               Assessed Balance
             </p>
-            <p className="text-lg font-mono font-black text-stone-900 leading-tight">
+            <p className="text-lg font-mono tabular-nums font-bold text-[#1B4332] leading-tight">
               {avgScore != null ? (
                 <>
                   {avgScore}
@@ -136,7 +136,7 @@ export default function RadarSkillChart({
                 <span className="text-sm text-stone-400 font-semibold">Awaiting Data</span>
               )}
             </p>
-            <p className="text-[9px] text-stone-400 font-medium">
+            <p className="text-[10px] font-mono tabular-nums text-stone-500 font-medium">
               {availableAxes.length} of {numAxes} dimensions assessed
             </p>
           </div>
@@ -206,7 +206,7 @@ export default function RadarSkillChart({
                   y1={cy}
                   x2={outer.x}
                   y2={outer.y}
-                  stroke={isHovered ? (isAvailable ? "#10B981" : "#F59E0B") : isAvailable ? "#E7E5E4" : "#E2E8F0"}
+                  stroke={isHovered ? (isAvailable ? "#1B4332" : "#D97706") : isAvailable ? "#E7DFD3" : "#D6CFC2"}
                   strokeWidth={isHovered ? "2" : "1"}
                   strokeDasharray={isAvailable ? undefined : "3 3"}
                   className="transition-colors duration-200"
@@ -291,7 +291,7 @@ export default function RadarSkillChart({
                       cy={pt.y}
                       r="4.5"
                       fill="#FAF6F0"
-                      stroke={isHovered ? "#D97706" : "#CBD5E1"}
+                      stroke={isHovered ? "#D97706" : "#C7BEB0"}
                       strokeWidth="1.5"
                       strokeDasharray="2 2"
                       className="transition-all duration-150"
@@ -303,7 +303,7 @@ export default function RadarSkillChart({
                       fontSize="6.5"
                       fontFamily="monospace"
                       fontWeight="bold"
-                      fill="#94A3B8"
+                      fill="#78716C"
                     >
                       —
                     </text>
@@ -568,6 +568,17 @@ export default function RadarSkillChart({
                 </button>
               );
             })}
+          </div>
+          {/* Legend Note for Missing / Unsynced Axes */}
+          <div className="pt-3 mt-2 border-t border-[#EFE7DA] flex flex-wrap items-center gap-4 text-[11px] text-stone-500">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
+              Assessed dimension
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full border border-dashed border-stone-400 bg-[#FAF6F0]" />
+              Dashed axis = unsynced / not yet assessed (never treated as 0)
+            </span>
           </div>
         </div>
       </div>
