@@ -14,10 +14,7 @@ import { TabSelector } from "../components/motion";
 export default function Dashboard() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
-  const [batch, setBatch] = useState("");
-  const { data, loading, error } = useResource(
-    `/api/tpc/dashboard${batch ? `?batch=${batch}` : ""}`,
-  );
+  const { data, loading, error } = useResource("/api/tpc/dashboard");
 
   const students =
     data?.students.filter(
@@ -37,23 +34,6 @@ export default function Dashboard() {
         title="Placement Command Center"
         eyebrow="TPC Cohort Intelligence"
         subtitle="Understand policy restrictions, track recruitment stages, and focus targeted student support."
-        action={
-          <div className="w-44">
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">
-              Batch Filter
-            </label>
-            <input
-              aria-label="Batch filter"
-              type="number"
-              min="1900"
-              max="2200"
-              value={batch}
-              onChange={(e) => setBatch(e.target.value)}
-              placeholder="All batches"
-              className={`${inputClass} font-mono tabular-nums py-2`}
-            />
-          </div>
-        }
       />
 
       <State loading={loading} error={error} />

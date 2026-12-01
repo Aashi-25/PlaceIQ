@@ -56,9 +56,6 @@ export default function Login() {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
             Sign In to BPIT PlaceIQ
           </h1>
-          <p className="text-stone-500 font-semibold text-xs uppercase tracking-wider mt-2">
-            Use your college email (@bpitindia.edu.in)
-          </p>
         </div>
 
         {error && (
@@ -73,14 +70,14 @@ export default function Login() {
         <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-2">
-              College Email / Account Email
+              Email Address
             </label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              placeholder="e.g. name@bpitindia.edu.in"
+              placeholder="Enter your email"
               className="w-full px-5 py-3.5 rounded-2xl bg-[#FAF6F0] border border-stone-200 text-stone-900 text-xs font-bold outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all"
             />
           </div>

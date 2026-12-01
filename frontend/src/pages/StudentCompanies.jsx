@@ -13,6 +13,8 @@ export default function StudentCompanies() {
   const companies = eligibilityData?.companies || [];
 
   const isCompanyEligible = (c) => c.status === "ELIGIBLE";
+  const isCompanyBlocked = (c) => c.status === "BLOCKED";
+  const isCompanyNeedsVerification = (c) => c.status !== "ELIGIBLE" && c.status !== "BLOCKED";
 
   const filteredRoles = useMemo(() => {
     const q = searchTerm.toLowerCase();
@@ -20,7 +22,8 @@ export default function StudentCompanies() {
       const matchesElig =
         filterEligibility === "ALL" ||
         (filterEligibility === "ELIGIBLE" && isCompanyEligible(c)) ||
-        (filterEligibility === "LOCKED" && !isCompanyEligible(c));
+        (filterEligibility === "BLOCKED" && isCompanyBlocked(c)) ||
+        (filterEligibility === "UNKNOWN" && isCompanyNeedsVerification(c));
       const matchesSearch =
         !q ||
         c.company_name.toLowerCase().includes(q) ||
@@ -79,7 +82,8 @@ export default function StudentCompanies() {
                   tabs={[
                     { id: "ALL", label: "All Companies & Roles" },
                     { id: "ELIGIBLE", label: "Eligible Roles" },
-                    { id: "LOCKED", label: "Blocked" },
+                    { id: "UNKNOWN", label: "Needs Verification" },
+                    { id: "BLOCKED", label: "Blocked" },
                   ]}
                   activeTab={filterEligibility}
                   onChange={setFilterEligibility}
@@ -156,6 +160,8 @@ export default function StudentCompanies() {
                           const crit = c.criteria || {};
                           const addl = crit.additional_criteria || {};
                           const isEligible = isCompanyEligible(c);
+                          const isBlocked = isCompanyBlocked(c);
+                          const missing = c.missing || [];
                           const packageLpa = addl.package_lpa;
                           const stipend = addl.stipend;
                           const location = addl.location;
@@ -182,8 +188,12 @@ export default function StudentCompanies() {
                                     {c.role_name}
                                   </p>
                                 </div>
-                                <Badge variant={isEligible ? "eligible" : "blocked"} dot size="sm">
-                                  {isEligible ? "Eligible" : "Blocked"}
+                                <Badge
+                                  variant={isEligible ? "eligible" : isBlocked ? "blocked" : "warning"}
+                                  dot
+                                  size="sm"
+                                >
+                                  {isEligible ? "Eligible" : isBlocked ? "Blocked" : "Needs Verification"}
                                 </Badge>
                               </div>
 
@@ -263,6 +273,13 @@ export default function StudentCompanies() {
                                 {isEligible ? (
                                   <p className="text-xs font-semibold text-[#1B4332]">
                                     ✓ Meets all institutional eligibility rules for this role.
+                                  </p>
+                                ) : !isBlocked ? (
+                                  <p className="text-xs font-medium text-amber-800">
+                                    ⏳ Pending verification:{" "}
+                                    {missing.length > 0
+                                      ? missing.join(", ")
+                                      : "manual or additional criteria check required."}
                                   </p>
                                 ) : (
                                   <div className="space-y-2">

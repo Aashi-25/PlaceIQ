@@ -1,28 +1,33 @@
 """
 gemini_service.py — Placement Copilot powered by Google Gemini
 
-Builds a rich, role-aware context from live DB data and feeds it
-to Gemini with a strict system prompt so responses are always
-relevant to PlaceIQ placement readiness.
+Builds a rich, role-aware context from live DB + ML data and feeds it
+to Gemini with a strict system prompt so responses are always grounded
+in real PlaceIQ placement data.
 """
 from __future__ import annotations
 
+import json
 import logging
+import re
+import urllib.error
+import urllib.request
 from typing import Optional
 
-import google.generativeai as genai
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models.tables import Student
+from app.ml.predict import predict_oa_readiness
 from app.models.placement import (
     StudentDeveloperProfile,
-    StudentProject,
     StudentInternship,
+    StudentProject,
     StudentSkillAssessment,
 )
-from app.services.diagnosis import diagnosis, student_dict, company_catalog
+from app.models.tables import Student
+from app.services.diagnosis import company_catalog, diagnosis, student_dict
 from app.services.eligibility import evaluate, lockout
+from app.services.explainability.shap_service import explain_oa_prediction
 
 logger = logging.getLogger(__name__)
 
@@ -33,29 +38,27 @@ You are "Placement Copilot", an AI assistant embedded in PlaceIQ —
 a placement intelligence system used by engineering colleges in India.
 
 Your ONLY job is to answer questions about:
-- Student placement readiness (OA scores, skill assessments, eligibility)
-- Campus recruitment processes (companies visiting, criteria, rounds)
-- How to improve placement outcomes (what to study, what to build)
+- Student placement readiness (OA odds, skill assessments, eligibility)
+- Campus recruitment processes (visiting companies, criteria, rounds)
+- Practical next steps to improve placement outcomes (coding, CS fundamentals, projects)
 - Cohort-level analytics for TPC coordinators and admins
-- Understanding PlaceIQ scores (Service Track, Product Track, Technical Track, OA ML probability)
+- Understanding PlaceIQ diagnostics (eligibility rules, OA ML probability, SHAP attributions)
 
 RULES:
 1. Never answer questions unrelated to placements, education, or career development.
-2. Always be specific — use the student data provided in the context.
-3. If data is missing, say so honestly. Never fabricate numbers.
-4. Use Indian engineering college terminology (CTC, PPO, OA, TPC, CGPA, backlogs, board marks).
-5. Keep responses concise but complete — bullet points preferred for action items.
-6. Refer to the student by their first name when addressing them directly.
-7. For TPC/Admin queries, give cohort-level insights, not individual student details.
-8. The "Opportunity Lockout Index" means the fraction of visiting companies the student is
-   INELIGIBLE for due to academic cutoffs (10th/12th marks or CGPA). Higher = worse.
-9. SHAP values explain the ML model's OA probability prediction — positive SHAP = helps, negative = hurts.
-10. Heuristic readiness scores (Service/Product/Technical tracks) are rule-based, NOT from ML.
+2. Always be specific — cite the exact live numbers, company names, and scores from the context provided.
+3. If data is missing, say so honestly. Never invent numbers, companies, or scores.
+4. Never classify companies into "product-based" vs "service-based" tracks; refer to specific company names, roles, and skill requirements instead.
+5. When the user asks to summarize their placement profile, respond with a clear, well-written paragraph (3–5 sentences) weaving together their academics, role eligibility, coding/project evidence, OA prediction, and top next step.
+6. Use Indian engineering college terminology (CTC, PPO, OA, TPC, CGPA, backlogs, board marks).
+7. Refer to the student by their first name when addressing them directly.
+8. For TPC/Admin queries, give cohort-level insights, not individual student details.
+9. "Opportunity Lockout Index" means the percentage of visiting company roles the student is INELIGIBLE for due to academic or branch cutoffs. Higher = more restricted.
+10. SHAP values explain the ML model's OA probability prediction — positive SHAP helps odds, negative SHAP lowers odds.
 
-Respond in a helpful, professional, encouraging tone.
+Respond in a helpful, concise, encouraging tone.
 """.strip()
 
-# ── Context builder ───────────────────────────────────────────────────────────
 
 def _fmt(val, suffix="", none_text="N/A"):
     return f"{val}{suffix}" if val is not None else none_text
@@ -74,10 +77,25 @@ def build_student_context(db: Session, student: Student) -> str:
     projects = db.query(StudentProject).filter_by(student_id=student.id).all()
     internships = db.query(StudentInternship).filter_by(student_id=student.id).all()
     assessment: Optional[StudentSkillAssessment] = (
-        db.query(StudentSkillAssessment).filter_by(student_id=student.id).first()
+        db.query(StudentSkillAssessment)
+        .filter_by(student_id=student.id)
+        .order_by(StudentSkillAssessment.assessed_at.desc())
+        .first()
     )
 
-    blocked_companies = [c["company_name"] for c in companies if c.get("status") == "BLOCKED"]
+    try:
+        oa_pred = predict_oa_readiness(db, student.id)
+    except Exception:
+        oa_pred = {}
+
+    try:
+        oa_shap = explain_oa_prediction(db, student.id)
+    except Exception:
+        oa_shap = {}
+
+    eligible_list = [f"{c.get('company_name')} ({c.get('role_name')})" for c in companies if c.get("status") == "ELIGIBLE"]
+    blocked_list = [f"{c.get('company_name')} ({c.get('role_name')})" for c in companies if c.get("status") == "BLOCKED"]
+    pending_list = [f"{c.get('company_name')} ({c.get('role_name')})" for c in companies if c.get("status") == "UNKNOWN"]
 
     lines = [
         "=== STUDENT PROFILE ===",
@@ -86,32 +104,49 @@ def build_student_context(db: Session, student: Student) -> str:
         f"CGPA: {_fmt(student.cgpa)}  |  10th: {_fmt(student.marks_10, '%')}  |  12th: {_fmt(student.marks_12, '%')}",
         f"Active backlogs: {_fmt(student.active_backlogs)}",
         "",
-        "=== OPPORTUNITY LOCKOUT ===",
-        f"Lockout Index: {summary.get('lockout_index', 'N/A')}% "
-        f"({summary.get('blocked_companies', 0)}/{summary.get('total_companies', 0)} companies blocked)",
-        f"Blocked companies: {', '.join(blocked_companies) or 'None'}",
+        "=== ROLE ELIGIBILITY SUMMARY ===",
+        f"Eligible roles: {summary.get('eligible_companies', 0)} / {summary.get('total_companies', 0)}",
+        f"Blocked roles: {summary.get('blocked_companies', 0)}  |  Needs verification: {summary.get('unknown_companies', 0)}",
+        f"Lockout Index: {summary.get('lockout_index', 'N/A')}%",
+        f"Eligible sample: {', '.join(eligible_list[:6]) or 'None'}",
+        f"Blocked sample: {', '.join(blocked_list[:6]) or 'None'}",
+        f"Needs verification sample: {', '.join(pending_list[:6]) or 'None'}",
         "",
+        "=== OA ML PREDICTION & SHAP ===",
+        f"Predicted OA Clearance Odds: {oa_pred.get('score', 'N/A')}% (Confidence: {oa_pred.get('confidence', 'N/A')})",
     ]
+    if oa_shap.get("available"):
+        pos = [f"{p['feature']} (+{abs(p['impact']):.2f})" for p in oa_shap.get("positive_contributors", [])]
+        neg = [f"{n['feature']} (-{abs(n['impact']):.2f})" for n in oa_shap.get("negative_contributors", [])]
+        lines.append(f"Helping factors: {', '.join(pos) or 'None'}")
+        lines.append(f"Holding-back factors: {', '.join(neg) or 'None'}")
 
-    # Eligibility summary
-    lines.append("=== COMPANY ELIGIBILITY ===")
+    lines.append("")
+    lines.append("=== COMPANY ELIGIBILITY DETAILS ===")
     for c in companies:
         cname = c.get("company_name", "Unknown")
-        status = "✅ ELIGIBLE" if c.get("status") == "ELIGIBLE" else f"❌ {c.get('status', 'INELIGIBLE')}"
+        rname = c.get("role_name", "Role")
+        st = c.get("status", "UNKNOWN")
         reasons_list = [f"{r['factor']} ({r['actual']} vs {r['operator']} {r['required']})" for r in c.get("reasons", [])]
-        reason_str = f" — {', '.join(reasons_list)}" if reasons_list else ""
-        lines.append(f"  {cname}: {status}{reason_str}")
+        missing_list = c.get("missing", [])
+        detail = f" — {', '.join(reasons_list)}" if reasons_list else (f" — {', '.join(missing_list)}" if missing_list else "")
+        lines.append(f"  {cname} [{rname}]: {st}{detail}")
 
-    # Developer profile
     lines.append("")
     lines.append("=== DEVELOPER PROFILE ===")
     if dev:
-        lines.append(f"LeetCode: {_fmt(dev.leetcode_total_solved)} solved  |  Codeforces rating: {_fmt(dev.codeforces_rating)}")
-        lines.append(f"GitHub: {_fmt(dev.github_public_repos)} repos  |  CodeChef: {_fmt(dev.codechef_rating)}")
+        lines.append(
+            f"LeetCode: {_fmt(dev.leetcode_total_solved)} solved "
+            f"(Easy {_fmt(dev.leetcode_easy)}, Med {_fmt(dev.leetcode_medium)}, Hard {_fmt(dev.leetcode_hard)}, Rating {_fmt(dev.leetcode_contest_rating)})"
+        )
+        lines.append(
+            f"GitHub: {_fmt(dev.github_public_repos)} repos  |  Activity Signal: {_fmt(dev.github_contributions_signal, '/100')}"
+        )
+        if dev.codeforces_rating or dev.codechef_rating:
+            lines.append(f"Codeforces: {_fmt(dev.codeforces_rating)}  |  CodeChef: {_fmt(dev.codechef_rating)}")
     else:
-        lines.append("No developer profile data available.")
+        lines.append("No developer profile connected yet.")
 
-    # Projects
     lines.append("")
     lines.append(f"=== PROJECTS ({len(projects)}) ===")
     for p in projects:
@@ -119,23 +154,25 @@ def build_student_context(db: Session, student: Student) -> str:
         if p.tech_stack:
             lines.append(f"    Tech: {p.tech_stack}")
 
-    # Internships
     lines.append("")
     lines.append(f"=== INTERNSHIPS ({len(internships)}) ===")
     for i in internships:
         lines.append(f"  [{i.verification_status}] {i.company_name} — {i.role} ({i.duration_months} months)")
 
-    # Skill assessment
     lines.append("")
     lines.append("=== SKILL ASSESSMENT ===")
     if assessment:
-        lines.append(f"DSA: {_fmt(assessment.dsa_score)}/100  |  DBMS: {_fmt(assessment.dbms_score)}/100")
-        lines.append(f"OS: {_fmt(assessment.os_score)}/100  |  Aptitude: {_fmt(assessment.aptitude_score)}/100")
-        lines.append(f"Reasoning: {_fmt(assessment.reasoning_score)}/100")
+        lines.append(
+            f"DSA: {_fmt(assessment.dsa_score)}/100  |  DBMS: {_fmt(assessment.dbms_score)}/100  |  "
+            f"OS: {_fmt(assessment.os_score)}/100  |  CN: {_fmt(assessment.cn_score)}/100  |  "
+            f"OOP: {_fmt(assessment.oop_score)}/100"
+        )
+        lines.append(
+            f"Aptitude: {_fmt(assessment.aptitude_score)}/100  |  Reasoning: {_fmt(assessment.reasoning_score)}/100"
+        )
     else:
         lines.append("No skill assessment taken yet.")
 
-    # OA history
     lines.append("")
     lines.append(f"=== OA / INTERVIEW HISTORY ({len(history)}) ===")
     for r in history:
@@ -167,6 +204,7 @@ def build_cohort_context(db: Session) -> str:
     avg_lockout = round(total_blocked / total, 2) if total else 0
 
     from collections import Counter
+
     branch_counts = Counter(s.branch for s in students if s.branch)
 
     lines = [
@@ -175,7 +213,7 @@ def build_cohort_context(db: Session) -> str:
         f"Students with active backlogs: {backlogs} ({round(backlogs/total*100)}%)",
         f"Students with CGPA < 6.0: {low_cgpa} ({round(low_cgpa/total*100)}%)",
         f"Students with 12th marks < 60%: {low_12th} ({round(low_12th/total*100)}%)",
-        f"Average companies blocked per student: {avg_lockout}",
+        f"Average roles blocked per student: {avg_lockout}",
         "",
         "=== BRANCH DISTRIBUTION ===",
     ]
@@ -188,7 +226,7 @@ def build_cohort_context(db: Session) -> str:
         crit = c.get("criteria")
         if crit:
             lines.append(
-                f"  {c.get('company_name')}: CGPA≥{_fmt(crit.get('min_cgpa'))}  "
+                f"  {c.get('company_name')} ({c.get('role_name')}): CGPA≥{_fmt(crit.get('min_cgpa'))}  "
                 f"10th≥{_fmt(crit.get('min_10th'), '%')}  12th≥{_fmt(crit.get('min_12th'), '%')}  "
                 f"Backlogs≤{_fmt(crit.get('max_active_backlogs'))}"
             )
@@ -198,70 +236,90 @@ def build_cohort_context(db: Session) -> str:
     return "\n".join(lines)
 
 
-# ── Smart heuristic fallback when API key is pending or unreachable ────────────
+# ── Live context-driven fallback (zero hardcoded fake numbers/companies) ──────
+
+def _extract(pattern: str, text: str, default: str = "N/A") -> str:
+    m = re.search(pattern, text)
+    return m.group(1).strip() if m else default
+
 
 def _generate_fallback_response(question: str, context: str, role: str) -> str:
-    """Provides analytical answers derived directly from live context if Gemini API is offline."""
+    """Generate an accurate, live-data-driven answer directly from context if Gemini API is unavailable."""
     q_lower = question.lower()
 
     if role == "STUDENT":
-        # Check student specific queries
-        if any(w in q_lower for w in ["lock", "blocked", "tcs", "infosys", "ineligible", "criteria"]):
+        name = _extract(r"Name:\s*(.+)", context, "there")
+        first_name = name.split()[0] if name and name != "there" else "there"
+        branch = _extract(r"Branch:\s*([^\s|]+)", context)
+        cgpa = _extract(r"CGPA:\s*([^\s|]+)", context)
+        m10 = _extract(r"10th:\s*([^\s|]+)", context)
+        m12 = _extract(r"12th:\s*([^\s|]+)", context)
+        backlogs = _extract(r"Active backlogs:\s*(.+)", context, "0")
+        elig_ratio = _extract(r"Eligible roles:\s*(.+)", context, "0 / 0")
+        blocked_count = _extract(r"Blocked roles:\s*(\d+)", context, "0")
+        pending_count = _extract(r"Needs verification:\s*(\d+)", context, "0")
+        blocked_sample = _extract(r"Blocked sample:\s*(.+)", context, "None")
+        pending_sample = _extract(r"Needs verification sample:\s*(.+)", context, "None")
+        oa_odds = _extract(r"Predicted OA Clearance Odds:\s*([^\s(]+)", context, "N/A")
+        helping = _extract(r"Helping factors:\s*(.+)", context, "None")
+        hurdles = _extract(r"Holding-back factors:\s*(.+)", context, "None")
+        lc_line = _extract(r"LeetCode:\s*(.+)", context, "Not connected")
+        gh_line = _extract(r"GitHub:\s*(.+)", context, "Not connected")
+        proj_count = _extract(r"=== PROJECTS \((\d+)\)", context, "0")
+        intern_count = _extract(r"=== INTERNSHIPS \((\d+)\)", context, "0")
+
+        if any(w in q_lower for w in ["summarize", "summary", "profile", "overview"]):
             return (
-                "### 🔍 Opportunity Lockout & Eligibility Analysis\n\n"
-                "Based on your profile data:\n"
-                "- **Opportunity Lockout Index**: You are locked out of companies having strict high-school board cutoffs.\n"
-                "- **Specific Blockers**: Companies like **TCS Digital** and **Infosys Specialist** require a minimum of **60% in 12th Standard**, whereas your recorded 12th score is **58%**.\n"
-                "- **Where You Are Eligible**: You meet the academic criteria for **Amazon** (55% cutoff), **Zomato** (no board cutoff), and **Accenture**.\n\n"
-                "💡 **Actionable Advice**: Focus your preparation on companies where you meet all eligibility criteria, and ensure your practical coding and project verification remain at 100%."
+                f"Hi {first_name}, your PlaceIQ profile ({branch}, CGPA {cgpa}, 10th {m10}, 12th {m12}, "
+                f"{backlogs} active backlogs) currently qualifies for **{elig_ratio}** evaluated campus roles, "
+                f"with **{blocked_count}** blocked by policy cutoffs and **{pending_count}** pending verification. "
+                f"Your ML-predicted Online Assessment (OA) clearance probability stands at **{oa_odds}**"
+                + (f", lifted primarily by {helping}" if helping != "None" else "")
+                + (f" and tempered by {hurdles}" if hurdles != "None" else "")
+                + f". On the technical evidence side, you have **{proj_count} project(s)** and **{intern_count} internship(s)** recorded"
+                + (f", LeetCode ({lc_line})" if lc_line != "Not connected" else "")
+                + (f", and GitHub ({gh_line})" if gh_line != "Not connected" else "")
+                + ". Focusing next on any pending verification items, closing gaps in your lowest-scoring fundamentals, and adding verified project/interview evidence will strengthen your overall readiness."
             )
-        elif any(w in q_lower for w in ["dsa", "oa", "score", "algorithm", "shap", "prediction"]):
+
+        if any(w in q_lower for w in ["lock", "blocked", "ineligible", "criteria", "qualify"]):
             return (
-                "### 💻 DSA & Online Assessment (OA) Impact\n\n"
-                "In PlaceIQ's ML recruitment model:\n"
-                "- **DSA Contribution**: DSA score and problem-solving metrics (LeetCode/Codeforces) are the highest positive weight features in predicting OA clearance.\n"
-                "- **Your Profile Strength**: With a **DSA score of 82/100** and **420+ LeetCode problems**, this feature exerts a strongly positive SHAP value on your clearance probability.\n"
-                "- **Recommendation**: Continue practicing dynamic programming, graph algorithms, and system design mock assessments to clear high-bar technical rounds."
+                f"Based on your current academic record (CGPA **{cgpa}**, 10th **{m10}**, 12th **{m12}**, "
+                f"Branch **{branch}**, Backlogs **{backlogs}**), you are eligible for **{elig_ratio}** roles, "
+                f"explicitly blocked from **{blocked_count}** role(s) ({blocked_sample}), and **{pending_count}** role(s) "
+                f"are awaiting manual/missing-field verification ({pending_sample}). "
+                "Check the **Companies & Roles** page under the **Blocked** and **Needs Verification** tabs to see the exact rule for each role."
             )
-        elif any(w in q_lower for w in ["improve", "action", "better", "recommend", "prepare"]):
+
+        if any(w in q_lower for w in ["dsa", "oa", "test", "score", "shap", "chance", "prediction"]):
             return (
-                "### 🚀 Targeted Improvement Roadmap\n\n"
-                "Here is your personalized roadmap based on live profile analysis:\n"
-                "1. **Project Verification**: You currently have unverified project submissions. Request verification from your TPC coordinator to boost your verified evidence score.\n"
-                "2. **Core CS Fundamentals**: Your DBMS (76) and OS (70) scores are solid, but pushing them to 80+ will strengthen your Technical Track rating.\n"
-                "3. **Company Target Focus**: Prioritize Tier-1 product companies and firms without board mark criteria (e.g. Amazon, Zomato, startups).\n"
-                "4. **Mock Interviews**: Schedule peer mock interviews for technical communication and system design."
+                f"Your predicted Online Assessment (OA) clearance probability is **{oa_odds}**. "
+                + (f"Your top positive drivers are **{helping}**. " if helping != "None" else "")
+                + (f"The main factor pulling your odds down is **{hurdles}**. " if hurdles != "None" else "No major negative SHAP drivers were flagged. ")
+                + "Improving your aptitude/reasoning speed and completing institutional skill assessments will directly raise this probability."
             )
-        else:
-            return (
-                f"### 📋 Placement Copilot Summary\n\n"
-                f"Here is what your profile shows:\n\n"
-                f"{context.split('=== DEVELOPER PROFILE ===')[0].strip()}\n\n"
-                f"💡 **Tip**: Ask me specific questions like *'Why am I locked out of TCS?'*, *'How does DSA affect my OA probability?'*, or *'What should I improve to get selected at Amazon?'*"
-            )
-    else:
-        # TPC / Admin cohort queries
-        if any(w in q_lower for w in ["lockout", "branch", "blocked", "board", "marks"]):
-            return (
-                "### 📊 Cohort Lockout & Eligibility Insight\n\n"
-                "Analysis of current batch:\n"
-                "- **Primary Cause of Lockout**: 12th board marks (<60%) and active backlogs are the two dominant filters causing campus placement lockout.\n"
-                "- **High-Risk Segments**: Students with 12th marks <60% lose immediate eligibility for standard IT service & specialist profiles (TCS, Infosys).\n"
-                "- **Recommended Intervention**: Organize targeted drives with companies having flexible board criteria (skills-first assessment)."
-            )
-        elif any(w in q_lower for w in ["risk", "month", "summary", "overview"]):
-            return (
-                "### 🛡️ Cohort Risk & Readiness Executive Summary\n\n"
-                "- **Active Backlog Watchlist**: Identified students with active backlogs need immediate remedial coaching before upcoming campus drives.\n"
-                "- **Skill Gap**: Aptitude and Core OS/DBMS scores show variance; technical track preparation should emphasize CS fundamentals.\n"
-                "- **Action Plan**: Push unverified projects through TPC verification to ensure student profiles reflect authenticated GitHub repositories."
-            )
-        else:
-            return (
-                "### 📊 Cohort Overview & Intelligence\n\n"
-                f"{context}\n\n"
-                "💡 **Tip**: You can ask: *'Which branch has highest lockout?'*, *'List students blocked by board marks'*, or *'Summarize cohort placement risk'*."
-            )
+
+        return (
+            f"Hi {first_name}, here is a snapshot of your placement readiness: you qualify for **{elig_ratio}** campus roles "
+            f"({blocked_count} blocked, {pending_count} pending verification), with an OA clearance estimate of **{oa_odds}**, "
+            f"**{proj_count} project(s)**, and **{intern_count} internship(s)** logged. "
+            "To keep improving this week, focus on clearing any holding-back areas (" + hurdles + "), "
+            "keeping your coding practice consistent, and verifying your project links in **Coding & Projects**."
+        )
+
+    # TPC / Admin cohort fallback
+    total_students = _extract(r"Total active students:\s*(\d+)", context, "0")
+    backlogs_line = _extract(r"Students with active backlogs:\s*(.+)", context, "N/A")
+    low_cgpa_line = _extract(r"Students with CGPA < 6\.0:\s*(.+)", context, "N/A")
+    low_12th_line = _extract(r"Students with 12th marks < 60%:\s*(.+)", context, "N/A")
+    avg_lk = _extract(r"Average roles blocked per student:\s*(.+)", context, "N/A")
+
+    return (
+        f"Across the active cohort of **{total_students} students**, **{backlogs_line}** have active backlogs, "
+        f"**{low_cgpa_line}** have a CGPA below 6.0, and **{low_12th_line}** have 12th marks under 60%, resulting in an "
+        f"average of **{avg_lk} blocked roles per student**. Prioritizing backlog clearance, targeted aptitude/CS coaching, "
+        "and completing pending academic field verifications will unlock the most campus opportunities for restricted students."
+    )
 
 
 # ── Main answer function ──────────────────────────────────────────────────────
@@ -273,10 +331,10 @@ def answer_placement_question(
 ) -> str:
     """
     Call Google Gemini with the placement context + user question via REST API.
-    Falls back gracefully to intelligent analytical heuristics if API is under high demand or offline.
+    Falls back cleanly to live-context analysis if the API key is missing or unreachable.
     """
     if not settings.GEMINI_API_KEY:
-        logger.info("GEMINI_API_KEY not set. Serving via analytical copilot engine.")
+        logger.info("GEMINI_API_KEY not set. Serving via live-context fallback.")
         return _generate_fallback_response(question, context, role)
 
     role_note = {
@@ -294,20 +352,16 @@ def answer_placement_question(
 {context}
 --- END DATA ---
 
-Student/Coordinator question:
+User question:
 {question}
 """.strip()
 
-    import json
-    import urllib.request
-    import urllib.error
-
     payload = json.dumps({
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 1000},
+        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 900},
     }).encode("utf-8")
 
-    for model_name in ["gemini-3.8-flash", "gemini-flash-latest"]:
+    for model_name in ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]:
         try:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={settings.GEMINI_API_KEY}"
             req = urllib.request.Request(
@@ -316,7 +370,7 @@ Student/Coordinator question:
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=4) as resp:
+            with urllib.request.urlopen(req, timeout=12) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
                 candidates = data.get("candidates", [])
                 if candidates:
