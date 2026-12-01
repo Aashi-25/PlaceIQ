@@ -16,7 +16,7 @@ export default function Dashboard() {
   const [filter, setFilter] = useState("all");
   const { data, loading, error } = useResource("/api/tpc/dashboard");
 
-  const students =
+  const students = (
     data?.students.filter(
       (s) =>
         `${s.name} ${s.branch} ${s.batch}`
@@ -26,7 +26,14 @@ export default function Dashboard() {
           (filter === "eligible"
             ? s.eligible_companies > 0
             : s.blocked_companies > 0)),
-    ) || [];
+    ) || []
+  ).sort(
+    (a, b) =>
+      b.eligible_companies - a.eligible_companies ||
+      (b.batch || 0) - (a.batch || 0) ||
+      (a.lockout_index ?? 100) - (b.lockout_index ?? 100) ||
+      (a.name || "").localeCompare(b.name || ""),
+  );
 
   return (
     <div className="space-y-6 sm:space-y-8">
