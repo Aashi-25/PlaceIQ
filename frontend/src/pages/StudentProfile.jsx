@@ -460,7 +460,7 @@ function PlatformHandles({ revision, onSave }) {
                     stats={[
                       ["Public Repos", data.github_public_repos],
                       [
-                        "Activity Signal",
+                        "Activity Signal (Repos, Recency & Docs)",
                         data.github_contributions_signal
                           ? `${Math.round(data.github_contributions_signal)}/100`
                           : null,

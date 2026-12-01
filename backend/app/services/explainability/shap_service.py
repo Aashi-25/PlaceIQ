@@ -33,8 +33,9 @@ FRIENDLY_NAMES = {
     "prior_oa_cleared": "Prior OA Clearances",
     "cgpa": "Academic CGPA",
     "active_backlogs": "Active Backlogs Count",
-    "marks_10": "10th Grade Foundation",
-    "marks_12": "12th Grade Foundation",
+    "marks_10": "10th–12th Board Foundation",
+    "marks_12": "10th–12th Board Foundation",
+    "board_foundation": "10th–12th Board Foundation",
     "min_cgpa": "Company Cutoff Benchmark",
     "max_active_backlogs": "Company Backlog Policy",
     "company_track": "Target Company Track Difficulty",
@@ -150,8 +151,15 @@ def explain_oa_prediction(
             return None
         if col in ("aptitude_score", "reasoning_score", "dsa_score", "core_cs_score"):
             return f"Score: {float(raw_val):.1f}/100"
-        if col in ("marks_10", "marks_12"):
-            return f"Board score: {float(raw_val):.1f}%"
+        if col in ("marks_10", "marks_12", "board_foundation"):
+            m10 = _num("marks_10")
+            m12 = _num("marks_12")
+            parts = []
+            if m10 is not None:
+                parts.append(f"10th: {m10:.1f}%")
+            if m12 is not None:
+                parts.append(f"12th: {m12:.1f}%")
+            return " · ".join(parts) if parts else f"Board score: {float(raw_val):.1f}%"
         if col == "cgpa":
             return f"Your CGPA: {float(raw_val):.2f}"
         if col == "prior_oa_appeared":
@@ -169,23 +177,36 @@ def explain_oa_prediction(
         root_col, friendly = map_transformed_to_original(f_name)
         raw_val = X_df[root_col].iloc[0] if root_col in X_df.columns else None
 
-        raw_str = None
-        if raw_val is not None:
-            if isinstance(raw_val, float):
-                raw_str = f"{raw_val:.1f}" if not np.isnan(raw_val) else None
-            else:
-                raw_str = str(raw_val)
+        # Merge 10th and 12th board marks into a single combined foundation feature
+        agg_key = "board_foundation" if root_col in ("marks_10", "marks_12") else root_col
 
-        if root_col not in feature_impacts:
-            feature_impacts[root_col] = {
+        if agg_key == "board_foundation":
+            m10 = _num("marks_10")
+            m12 = _num("marks_12")
+            raw_parts = []
+            if m10 is not None:
+                raw_parts.append(f"10th: {m10:.1f}%")
+            if m12 is not None:
+                raw_parts.append(f"12th: {m12:.1f}%")
+            raw_str = " · ".join(raw_parts) if raw_parts else None
+        else:
+            raw_str = None
+            if raw_val is not None:
+                if isinstance(raw_val, float):
+                    raw_str = f"{raw_val:.1f}" if not np.isnan(raw_val) else None
+                else:
+                    raw_str = str(raw_val)
+
+        if agg_key not in feature_impacts:
+            feature_impacts[agg_key] = {
                 "feature": friendly,
-                "raw_name": root_col,
+                "raw_name": agg_key,
                 "impact": float(value),
                 "raw_value": raw_str,
-                "description": _describe(root_col, raw_val),
+                "description": _describe(agg_key, raw_val),
             }
         else:
-            feature_impacts[root_col]["impact"] += float(value)
+            feature_impacts[agg_key]["impact"] += float(value)
 
     def _is_valid_hurdle(item: dict) -> bool:
         """Exclude policy/context features the student already satisfies or cannot lack."""

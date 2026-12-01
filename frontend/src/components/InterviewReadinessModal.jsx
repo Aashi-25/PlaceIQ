@@ -149,14 +149,34 @@ export default function InterviewReadinessModal({ readiness, onClose }) {
               Identified Gaps ({gaps.length})
             </h4>
             <div className="space-y-2">
-              {gaps.map((gap, idx) => (
-                <div
-                  key={idx}
-                  className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900"
-                >
-                  {typeof gap === "string" ? gap : gap.message || gap.title}
-                </div>
-              ))}
+              {gaps.map((gap, idx) => {
+                if (typeof gap === "string") {
+                  return (
+                    <div
+                      key={idx}
+                      className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900"
+                    >
+                      {gap}
+                    </div>
+                  );
+                }
+                const label = gap.label || gap.title || gap.message || (gap.factor ? gap.factor.replaceAll("_", " ") : `Gap ${idx + 1}`);
+                return (
+                  <div
+                    key={gap.factor || idx}
+                    className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <span className="font-semibold capitalize">{label}</span>
+                    {gap.current != null && gap.target != null ? (
+                      <span className="font-mono tabular-nums text-[11px] font-semibold text-amber-800 bg-amber-100/80 px-2.5 py-0.5 rounded-lg">
+                        Current {Math.round(gap.current)} · Target {Math.round(gap.target)}
+                      </span>
+                    ) : gap.message ? (
+                      <span className="text-[11px] text-amber-800">{gap.message}</span>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -169,11 +189,22 @@ export default function InterviewReadinessModal({ readiness, onClose }) {
             <div className="space-y-2">
               {recommendations.map((rec, idx) => (
                 <div
-                  key={idx}
+                  key={rec.factor || idx}
                   className="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#E7DFD3] text-xs text-stone-700 leading-relaxed"
                 >
-                  <strong className="text-stone-900">{rec.title || rec.area || `Step ${idx + 1}`}: </strong>
-                  {rec.action || rec.description || rec.message}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-stone-900">
+                      {rec.title || rec.action || rec.area || `Step ${idx + 1}`}
+                    </strong>
+                    {rec.timeline && (
+                      <span className="text-[10px] font-mono font-semibold text-stone-500 bg-white px-2 py-0.5 rounded-md border border-[#E7DFD3]">
+                        {rec.timeline}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-stone-600">
+                    {rec.detail || rec.description || rec.message || rec.action}
+                  </p>
                 </div>
               ))}
             </div>
