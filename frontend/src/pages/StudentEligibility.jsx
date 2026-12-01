@@ -14,7 +14,6 @@ import { RollingNumber, TabSelector } from "../components/motion";
 export default function StudentEligibility() {
   const { data, loading, error } = useResource("/api/student/eligibility");
   const [status, setStatus] = useState("ALL");
-  const [track, setTrack] = useState("ALL");
   const [search, setSearch] = useState("");
 
   const companies = data?.companies || [];
@@ -22,7 +21,6 @@ export default function StudentEligibility() {
     const q = search.trim().toLowerCase();
     return companies.filter((c) => {
       if (status !== "ALL" && c.status !== status) return false;
-      if (track !== "ALL" && c.company_track !== track) return false;
       if (
         q &&
         !c.company_name.toLowerCase().includes(q) &&
@@ -32,7 +30,7 @@ export default function StudentEligibility() {
       }
       return true;
     });
-  }, [companies, status, track, search]);
+  }, [companies, status, search]);
 
   const counts = useMemo(() => {
     const eligible = companies.filter((c) => c.status === "ELIGIBLE").length;
@@ -104,7 +102,7 @@ export default function StudentEligibility() {
               />
             }
           >
-            <div className="grid md:grid-cols-3 gap-3 mb-5">
+            <div className="grid md:grid-cols-2 gap-3 mb-5">
               <input
                 type="text"
                 aria-label="Search eligible companies"
@@ -123,17 +121,6 @@ export default function StudentEligibility() {
                 <option value="ELIGIBLE">Eligible only</option>
                 <option value="BLOCKED">Blocked only</option>
               </select>
-              <select
-                aria-label="Filter by hiring track"
-                className={inputClass}
-                value={track}
-                onChange={(e) => setTrack(e.target.value)}
-              >
-                <option value="ALL">All tracks</option>
-                <option value="PRODUCT">Product track</option>
-                <option value="SERVICE">Service track</option>
-                <option value="TECHNICAL">Technical track</option>
-              </select>
             </div>
 
             {filtered.length > 0 ? (
@@ -141,11 +128,10 @@ export default function StudentEligibility() {
             ) : (
               <EmptyState
                 title="No drives match your filters"
-                description="Reset the search or track filter to view all evaluated campus policies."
+                description="Reset the search or status filter to view all evaluated campus policies."
                 actionLabel="Reset filters"
                 onAction={() => {
                   setStatus("ALL");
-                  setTrack("ALL");
                   setSearch("");
                 }}
               />

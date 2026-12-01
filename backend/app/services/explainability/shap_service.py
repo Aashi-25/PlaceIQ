@@ -126,6 +126,44 @@ def explain_oa_prediction(
         }
 
     # Aggregate contributions by human-readable root feature
+    def _num(col: str) -> float | None:
+        if col not in X_df.columns:
+            return None
+        v = X_df[col].iloc[0]
+        if v is None or (isinstance(v, float) and np.isnan(v)):
+            return None
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return None
+
+    student_cgpa = _num("cgpa")
+    target_min_cgpa = _num("min_cgpa")
+    student_backlogs = _num("active_backlogs")
+    target_max_backlogs = _num("max_active_backlogs")
+    oa_appeared = _num("prior_oa_appeared") or 0.0
+    oa_cleared = _num("prior_oa_cleared") or 0.0
+    oa_rate = _num("prior_oa_clear_rate")
+
+    def _describe(col: str, raw_val) -> str | None:
+        if raw_val is None or (isinstance(raw_val, float) and np.isnan(raw_val)):
+            return None
+        if col in ("aptitude_score", "reasoning_score", "dsa_score", "core_cs_score"):
+            return f"Score: {float(raw_val):.1f}/100"
+        if col in ("marks_10", "marks_12"):
+            return f"Board score: {float(raw_val):.1f}%"
+        if col == "cgpa":
+            return f"Your CGPA: {float(raw_val):.2f}"
+        if col == "prior_oa_appeared":
+            return f"{int(oa_cleared)}/{int(oa_appeared)} OAs cleared" if oa_appeared > 0 else "No prior OAs"
+        if col == "prior_oa_cleared":
+            return f"{int(oa_cleared)}/{int(oa_appeared)} OAs cleared" if oa_appeared > 0 else None
+        if col == "prior_oa_clear_rate":
+            return f"{int(round(float(raw_val) * 100))}% clearance rate"
+        if col == "min_cgpa":
+            return f"Drive cutoff: {float(raw_val):.1f} CGPA"
+        return None
+
     feature_impacts: dict[str, dict] = {}
     for f_name, value in zip(feature_names, sv):
         root_col, friendly = map_transformed_to_original(f_name)
@@ -144,14 +182,32 @@ def explain_oa_prediction(
                 "raw_name": root_col,
                 "impact": float(value),
                 "raw_value": raw_str,
+                "description": _describe(root_col, raw_val),
             }
         else:
             feature_impacts[root_col]["impact"] += float(value)
 
+    def _is_valid_hurdle(item: dict) -> bool:
+        """Exclude policy/context features the student already satisfies or cannot lack."""
+        col = item["raw_name"]
+        if col == "min_cgpa" and student_cgpa is not None and target_min_cgpa is not None:
+            if student_cgpa >= target_min_cgpa:
+                return False
+        if col == "max_active_backlogs" and student_backlogs is not None and target_max_backlogs is not None:
+            if student_backlogs <= target_max_backlogs:
+                return False
+        if col in ("branch", "company_track"):
+            return False
+        if col == "prior_oa_cleared" and oa_rate is not None and oa_rate >= 0.5:
+            return False
+        if col == "prior_oa_cleared" and oa_appeared > 0 and feature_impacts.get("prior_oa_appeared", {}).get("impact", 0) > 0:
+            return False
+        return True
+
     contributions = list(feature_impacts.values())
     contributions.sort(key=lambda x: abs(x["impact"]), reverse=True)
     positives = [c for c in contributions if c["impact"] > 0.01][:3]
-    negatives = [c for c in contributions if c["impact"] < -0.01][:3]
+    negatives = [c for c in contributions if c["impact"] < -0.01 and _is_valid_hurdle(c)][:3]
 
     return {
         "available": True,

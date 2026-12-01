@@ -49,7 +49,7 @@ const studentGroups = [
     items: [
       { to: "/student/dashboard", label: "Dashboard", icon: icons.dashboard },
       { to: "/student/eligibility", label: "My Eligibility", icon: icons.eligibility },
-      { to: "/student/companies", label: "Campus Drives", icon: icons.companies },
+      { to: "/student/companies", label: "Companies & Roles", icon: icons.companies },
     ],
   },
   {

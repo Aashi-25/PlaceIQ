@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import api from "../api/axios";
@@ -16,6 +16,15 @@ export default function StudentDashboard() {
   const { data: interviewData } = useResource("/api/student/interview-readiness");
   const [breakdownView, setBreakdownView] = useState(null);
   const [downloading, setDownloading] = useState(false);
+
+  useEffect(() => {
+    if (!breakdownView) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setBreakdownView(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [breakdownView]);
   const [downloadErr, setDownloadErr] = useState(null);
   const oaSectionRef = useRef(null);
   const toast = useToast();
@@ -457,11 +466,11 @@ export default function StudentDashboard() {
             </div>
           </Card>
 
-          {/* Service / Product / Technical Track Readiness */}
+          {/* Role-Focus Readiness Cards */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-1 gap-4">
             {tracks?.product && (
               <ReadinessCard
-                label="Product Companies"
+                label="Coding & System-Intensive Roles"
                 score={tracks.product.score}
                 status={tracks.product.status}
                 confidence={tracks.product.confidence}
@@ -474,7 +483,7 @@ export default function StudentDashboard() {
             )}
             {tracks?.service && (
               <ReadinessCard
-                label="IT & Service Roles"
+                label="Aptitude & Core-CS Roles"
                 score={tracks.service.score}
                 status={tracks.service.status}
                 confidence={tracks.service.confidence}
@@ -505,39 +514,64 @@ export default function StudentDashboard() {
             title="Your Skill Map"
             subtitle="See how your coding practice, core CS, projects, online tests, and academics stack up."
           />
-
-          {breakdownView && (
-            <div className="space-y-3">
-              {breakdownView === "interview" && interviewData && (
-                <InterviewReadinessModal
-                  readiness={interviewData}
-                  onClose={() => setBreakdownView(null)}
-                />
-              )}
-              {breakdownView === "service" && tracks?.service && (
-                <ScoreBreakdown
-                  title="IT & Service Role Readiness"
-                  score={tracks.service.score}
-                  confidence={tracks.service.confidence}
-                  evidenceCoverage={tracks.service.evidence_coverage}
-                  components={tracks.service.components}
-                  label={tracks.service.label}
-                />
-              )}
-              {breakdownView === "product" && tracks?.product && (
-                <ScoreBreakdown
-                  title="Product Company Readiness"
-                  score={tracks.product.score}
-                  confidence={tracks.product.confidence}
-                  evidenceCoverage={tracks.product.evidence_coverage}
-                  components={tracks.product.components}
-                  label={tracks.product.label}
-                />
-              )}
-            </div>
-          )}
         </div>
       </div>
+
+      {/* Centered Modal Overlay for Score / Factor Breakdowns */}
+      {breakdownView && (
+        <div
+          className="fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-xs flex items-start justify-center p-4 sm:p-6 overflow-y-auto"
+          onClick={() => setBreakdownView(null)}
+        >
+          <div
+            className="w-full max-w-4xl my-6 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {breakdownView === "interview" && interviewData && (
+              <InterviewReadinessModal
+                readiness={interviewData}
+                onClose={() => setBreakdownView(null)}
+              />
+            )}
+            {(breakdownView === "service" || breakdownView === "product") && (
+              <div className="bg-[#FFFDF9] rounded-3xl p-6 border border-[#E7DFD3] shadow-xl space-y-4">
+                <div className="flex items-center justify-between border-b border-[#EFE7DA] pb-3">
+                  <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                    Component Weights Breakdown
+                  </span>
+                  <button
+                    onClick={() => setBreakdownView(null)}
+                    className="w-8 h-8 rounded-full border border-[#DDD3C4] flex items-center justify-center text-stone-500 hover:text-stone-900 hover:bg-stone-100 cursor-pointer"
+                    aria-label="Close breakdown"
+                  >
+                    ✕
+                  </button>
+                </div>
+                {breakdownView === "service" && tracks?.service && (
+                  <ScoreBreakdown
+                    title="Aptitude & Core-CS Readiness"
+                    score={tracks.service.score}
+                    confidence={tracks.service.confidence}
+                    evidenceCoverage={tracks.service.evidence_coverage}
+                    components={tracks.service.components}
+                    label={tracks.service.label}
+                  />
+                )}
+                {breakdownView === "product" && tracks?.product && (
+                  <ScoreBreakdown
+                    title="Coding & System-Intensive Readiness"
+                    score={tracks.product.score}
+                    confidence={tracks.product.confidence}
+                    evidenceCoverage={tracks.product.evidence_coverage}
+                    components={tracks.product.components}
+                    label={tracks.product.label}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Bottom Diagnostics Section: OA SHAP & Counterfactual Simulator + Action Items */}
       <div ref={oaSectionRef} className="space-y-6">
